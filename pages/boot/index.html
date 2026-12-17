@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAO Boot</title>
+<style>
+:root{
+  --bg:#0b0d12; --line:#e8ecf4; --dim:#7d8798; --accent:#f2c94c; --cold:#6ec1ff;
+  --ui:"Segoe UI",system-ui,sans-serif;
+  --mono:Consolas,"Cascadia Mono",monospace;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;--ui:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--line);font-family:var(--ui)}
+
+/* ---- lop nen: anh that (poster cua hinh nen video) ---- */
+.stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transition:opacity .55s linear}
+.stage.out{opacity:0}
+.bg{position:absolute;inset:0;overflow:hidden;transition:opacity .3s linear}
+.bg img{width:100%;height:100%;object-fit:cover;display:block;animation:drift 70s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.05) translate3d(-1.1%,-0.7%,0)}to{transform:scale(1.13) translate3d(1.1%,0.7%,0)}}
+.bgshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.78) 0%,rgba(11,13,18,.5) 42%,rgba(11,13,18,.86) 100%);transition:opacity .6s linear}
+.bg.clear .bgshade{opacity:0}
+
+.vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(11,13,18,.1) 22%,rgba(11,13,18,.75) 100%)}
+
+/* ---- ba canh chien: nen den duc, khong lo anh nen giua cac canh ---- */
+.fight{position:absolute;inset:0;pointer-events:none}
+.fblack{position:absolute;inset:0;background:var(--bg);opacity:0}
+.fight.on .fblack{opacity:1}
+.fight.fade .fblack{opacity:0;transition:opacity .42s linear}
+.fight video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s linear;background:transparent}
+.fight video.on{opacity:1}
+.vstill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pflash{position:absolute;inset:0;background:var(--line);opacity:0}
+.pflash.on{animation:pflash .3s ease-out forwards}
+@keyframes pflash{0%{opacity:.6}100%{opacity:0}}
+
+/* ---- LINK START ---- */
+.link{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(var(--s5) * var(--ui));opacity:0;visibility:hidden;transition:opacity .25s linear}
+.link.on{opacity:1;visibility:visible}
+.ringwrap{position:relative;width:calc(300px * var(--ui));height:calc(300px * var(--ui))}
+.ringwrap svg{position:absolute;inset:0;width:100%;height:100%}
+.spin-cw{transform-box:fill-box;transform-origin:center;animation:spinCW 4.2s linear infinite}
+.spin-ccw{transform-box:fill-box;transform-origin:center;animation:spinCCW 5.5s linear infinite}
+@keyframes spinCW{to{transform:rotate(360deg)}}
+@keyframes spinCCW{to{transform:rotate(-360deg)}}
+.title{margin:0;font-size:calc(30px * var(--ui));font-weight:600;letter-spacing:.32em;text-indent:.32em;color:var(--line)}
+.title .ch{display:inline-block;opacity:0;transform:translateY(calc(3px * var(--ui)));filter:blur(calc(2px * var(--ui)));animation:chIn .28s cubic-bezier(.22,1,.36,1) forwards}
+.title .sp{display:inline-block;width:.32em}
+@keyframes chIn{to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.link.lit .title .ch{color:var(--accent)}
+.sub{margin:0;font-family:var(--mono);font-size:calc(12px * var(--ui));letter-spacing:.3em;color:var(--dim)}
+
+/* ---- HUD ---- */
+.hud{position:absolute;inset:calc(var(--s6) * var(--ui));transition:opacity .4s linear}
+.hud.off{opacity:0}
+.brackets{position:absolute;inset:0;width:100%;height:100%}
+.hud-top,.hud-bot{position:absolute;left:0;right:0;display:flex;justify-content:space-between;font-family:var(--mono);font-size:calc(11px * var(--ui));letter-spacing:.16em;color:var(--dim)}
+.hud-top{top:0;align-items:flex-start}
+.hud-bot{bottom:0;align-items:center}
+.brand strong{display:block;font-family:var(--ui);font-size:calc(14px * var(--ui));font-weight:700;letter-spacing:.16em;color:var(--line)}
+.brand span{display:block;margin-top:calc(var(--s1) * var(--ui));font-size:calc(9px * var(--ui));letter-spacing:.22em}
+.clock{margin-top:calc(var(--s3) * var(--ui));font-size:calc(10px * var(--ui));color:var(--dim)}
+.eq{display:inline-flex;align-items:flex-end;gap:calc(2px * var(--ui));height:calc(11px * var(--ui));margin-right:calc(var(--s3) * var(--ui))}
+.eq i{width:calc(2px * var(--ui));background:var(--cold);animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.2s}
+.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{from{height:3px;opacity:.45}to{height:11px;opacity:1}}
+.track{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(33vw,calc(440px * var(--ui)));height:calc(2px * var(--ui));background:rgba(232,236,244,.14)}
+.track i{display:block;width:0;height:100%;background:var(--line);transition:width .5s cubic-bezier(.22,1,.36,1)}
+.hex{position:absolute;right:calc(var(--s5) * var(--ui));top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:calc(10px * var(--ui));line-height:1.9;color:rgba(232,236,244,.22);text-align:right;white-space:pre}
+
+/* ---- lop dim luc ban giao ---- */
+.dim{position:absolute;inset:0;opacity:0;background:#05070b;transition:opacity .3s linear}
+.dim.on{opacity:.55}
+
+.scan{position:absolute;left:0;right:0;height:calc(46px * var(--ui));opacity:0;background:linear-gradient(180deg,transparent,rgba(232,236,244,.09),transparent)}
+.scan.on{animation:scan .85s ease-out forwards}
+@keyframes scan{0%{top:8%;opacity:0}25%{opacity:1}100%{top:92%;opacity:0}}
+.sheen{position:absolute;inset:-30%;opacity:0;transform:translateX(-85%);background:linear-gradient(112deg,transparent 38%,rgba(232,236,244,.06) 48%,rgba(232,236,244,.14) 50%,rgba(232,236,244,.05) 52%,transparent 62%)}
+.sheen.on{animation:sheen 1.25s cubic-bezier(.25,.1,.25,1) forwards}
+@keyframes sheen{from{transform:translateX(-85%);opacity:1}to{transform:translateX(85%);opacity:1}}
+.curtain{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(232,236,244,.95) 0%,rgba(232,236,244,.6) 50%,rgba(232,236,244,.3) 100%)}
+.curtain.on{animation:curtain 1.1s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes curtain{0%{opacity:0}28%{opacity:.9}100%{opacity:0}}
+
+/* giam chuyen dong: bo hieu ung giat, giu nguyen noi dung chuyen dong */
+.reduced .bg img{animation:none}
+.reduced .spin-cw,.reduced .spin-ccw,.reduced .eq i{animation:none}
+.reduced .spin-ccw circle{stroke-opacity:.45}
+.reduced .title .ch{animation:none;opacity:1;transform:none;filter:none}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="bg" id="bg">
+    <img id="bg-img" src="starfield.jpg" alt="">
+    <div class="bgshade"></div>
+  </div>
+  <div class="vignette"></div>
+
+  <div class="fight" id="fight">
+    <div class="fblack"></div>
+    <video id="v0" muted playsinline preload="none"></video>
+    <video id="v1" muted playsinline preload="none"></video>
+    <video id="v2" muted playsinline preload="none"></video>
+    <div class="pflash" id="pflash"></div>
+  </div>
+
+  <section class="link on" id="s-login">
+    <div class="ringwrap">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <g class="spin-cw">
+          <circle cx="160" cy="160" r="146" fill="none" stroke="var(--line)" stroke-opacity=".85" stroke-width="3" stroke-dasharray="430 140 160 220" stroke-linecap="round"/>
+          <circle cx="160" cy="14" r="4.5" fill="var(--line)"/>
+        </g>
+        <g class="spin-ccw">
+          <circle cx="160" cy="160" r="122" fill="none" stroke="var(--line)" stroke-opacity=".22" stroke-width="1" stroke-dasharray="6 10"/>
+        </g>
+        <circle id="arc" cx="160" cy="160" r="104" fill="none" stroke="var(--accent)" stroke-width="3"
+                pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 160 160)"/>
+      </svg>
+    </div>
+    <p class="title" id="title">LINK START</p>
+    <p class="sub" id="sub">KHỞI ĐỘNG HỆ THỐNG</p>
+  </section>
+
+  <div class="hud" id="hud">
+    <svg class="brackets" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="none" stroke="var(--line)" stroke-opacity=".5" stroke-width="1.5">
+        <path d="M0 8 V0 H8" vector-effect="non-scaling-stroke"/>
+        <path d="M92 0 H100 V8" vector-effect="non-scaling-stroke"/>
+        <path d="M100 92 V100 H92" vector-effect="non-scaling-stroke"/>
+        <path d="M8 100 H0 V92" vector-effect="non-scaling-stroke"/>
+      </g>
+    </svg>
+    <div class="hud-top">
+      <div class="brand">
+        <strong>MÀN KHỞI ĐỘNG</strong>
+        <span>BOOT SEQUENCE</span>
+        <div class="clock" id="clock">T+ 00:00</div>
+      </div>
+      <div>ESC · BỎ QUA</div>
+    </div>
+    <div class="hex" id="hex"></div>
+    <div class="hud-bot">
+      <div><span class="eq"><i></i><i></i><i></i></span><span id="step">[ 01 / 04 ] KHỞI ĐỘNG</span></div>
+      <div id="msg">Đang khởi động</div>
+    </div>
+    <div class="track"><i id="track-fill"></i></div>
+  </div>
+
+  <div class="scan" id="scan"></div>
+  <div class="sheen" id="sheen"></div>
+  <div class="curtain" id="curtain"></div>
+  <div class="dim" id="dim"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+
+  /* UI scale theo viewport: base 1920x1080 -> 4K se phong to giong doi ti le.
+     Video khong bieng scale (van native 4K). */
+  var BASE_W = 1920, BASE_H = 1080, MAX_UI = 2;
+  var PIX_W = Math.round((window.innerWidth || 1920) * (window.devicePixelRatio || 1));
+  var USE_4K = PIX_W >= 2800;
+  function applyUIScale(){
+    var s = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
+    s = Math.max(1, Math.min(s, MAX_UI));
+    document.documentElement.style.setProperty('--ui', s.toFixed(4));
+  }
+  applyUIScale();
+  window.addEventListener('resize', applyUIScale);
+
+  var MIN_LOGIN = 1500;
+  var T = { flash:450, hold:1250, cut:280, dim:300, out:550 };
+  /* Chon nguon video theo do phan gia hien thi that.
+     4K khi man >= 2800px effective (3840x2160 native), nguoc lai dung ban 1080p
+     de giu RAM nhe tren man nho. */
+  var SUF = USE_4K ? '-4k' : '-1080p';
+  var CLIPS = [
+    { src:'g1' + SUF + '.mp4', poster:'g1.jpg', ms:6370 },
+    { src:'g2' + SUF + '.mp4', poster:'g2.jpg', ms:1100 },
+    { src:'g3' + SUF + '.mp4', poster:'g3.jpg', ms:1960 }
+  ];
+  var STEPS = ['[ 01 / 04 ] KHỞI ĐỘNG', '[ 02 / 04 ] LINK START', '[ 03 / 04 ] CHIẾN ĐẤU', '[ 04 / 04 ] BÀN GIAO'];
+  var MSG = {
+    'starting':'Đang khởi động',
+    'runtime-ready':'Nạp runtime',
+    'interface-rendered':'Dựng giao diện',
+    'ready':'Sẵn sàng'
+  };
+  var HEX = '0123456789ABCDEF';
+  var runId = 0;
+  var hexTimer = null;
+  var clockTimer = null;
+  var ready = false;
+  var flashes = true;
+  var reducedFlag = false;
+
+  function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+
+  function stagger(el, step){
+    var text = el.textContent;
+    el.textContent = '';
+    for (var i = 0; i < text.length; i++){
+      var s = document.createElement('span');
+      s.className = text.charAt(i) === ' ' ? 'sp' : 'ch';
+      s.textContent = text.charAt(i);
+      s.style.animationDelay = (i * step) + 'ms';
+      el.appendChild(s);
+    }
+  }
+
+  function hexLine(){
+    var s = '';
+    for (var i = 0; i < 8; i++) s += HEX.charAt(Math.floor(Math.random() * 16));
+    return s;
+  }
+
+  function startHex(){
+    stopHex();
+    var el = $('hex');
+    function fill(){
+      var lines = [];
+      for (var i = 0; i < 12; i++) lines.push(hexLine());
+      el.textContent = lines.join(String.fromCharCode(10));
+    }
+    fill();
+    hexTimer = setInterval(fill, 220);
+  }
+  function stopHex(){ if (hexTimer){ clearInterval(hexTimer); hexTimer = null; } }
+
+  function startClock(){
+    stopClock();
+    var t0 = Date.now();
+    function tick(){
+      var s = Math.floor((Date.now() - t0) / 1000);
+      var mm = String(Math.floor(s / 60)).padStart(2, '0');
+      var ss = String(s % 60).padStart(2, '0');
+      $('clock').textContent = 'T+ ' + mm + ':' + ss;
+    }
+    tick();
+    clockTimer = setInterval(tick, 500);
+  }
+  function stopClock(){ if (clockTimer){ clearInterval(clockTimer); clockTimer = null; } }
+
+  function setProgress(name, value){
+    var v = Math.max(0, Math.min(1, value || 0));
+    $('arc').setAttribute('stroke-dashoffset', String(1 - v));
+    $('track-fill').style.width = (v * 100).toFixed(1) + '%';
+    $('msg').textContent = reducedFlag ? 'CHẾ ĐỘ GIẢM CHUYỂN ĐỘNG' : (MSG[name] || MSG.starting);
+  }
+  function setStep(i){ $('step').textContent = STEPS[i]; }
+
+  function replay(id){
+    var el = $(id);
+    el.classList.remove('on');
+    void el.getBoundingClientRect();
+    el.classList.add('on');
+  }
+
+  /* ---- video: nap lazy, toi da 2 giai ma song song ----
+     Video giu nguyen 3840x2160 (native 4K), khong dung --ui de scale,
+     de khung hinh luon lay 1:1 voi man hinh 4K. */
+  function clipEl(i){ return $('v' + i); }
+
+  function loadClip(i){
+    var v = clipEl(i);
+    if (v.getAttribute('src')) return v;
+    v.src = CLIPS[i].src;
+    v.poster = CLIPS[i].poster;
+    v.preload = 'auto';
+    return v;
+  }
+
+  function releaseClip(i){
+    var v = clipEl(i);
+    if (!v.getAttribute('src')) return;
+    v._mcodeReleasing = true;
+    try { v.pause(); } catch (e) {}
+    v.removeAttribute('src');
+    v.removeAttribute('poster');
+    try { v.load(); } catch (e) {}
+    v._mcodeReleasing = false;
+  }
+
+  function showStill(idx){
+    var img = document.createElement('img');
+    img.className = 'vstill';
+    img.alt = '';
+    img.src = CLIPS[idx].poster;
+    $('fight').insertBefore(img, $('pflash'));
+  }
+
+  function setupClips(){
+    for (var i = 0; i < CLIPS.length; i++){
+      (function(idx){
+        var v = clipEl(idx);
+        v.muted = true;
+        v.playsInline = true;
+        v.loop = false;
+        v.preload = 'none';
+        /* neu app khong phai video qua protocol cua app -> fallback anh tinh */
+        v.addEventListener('error', function(ev){
+          var el = ev.currentTarget;
+          if (el._mcodeReleasing) return;
+          var n = Number(String(el.id).replace('v',''));
+          if (CLIPS[n] && !el._mcodeStill) { el._mcodeStill = true; showStill(n); }
+        });
+      })(i);
+    }
+    /* san clip dau tien trong luc cho runtime san sang */
+    loadClip(0);
+  }
+
+  function whenReady(v){
+    return new Promise(function(res){
+      if (v.readyState >= 1) { res(); return; }
+      var done = false;
+      function fin(){ if (!done){ done = true; res(); } }
+      v.addEventListener('loadedmetadata', fin, { once: true });
+      setTimeout(fin, 2000);
+    });
+  }
+
+  function playClip(v){
+    try { v.currentTime = 0; } catch (e) {}
+    var p = v.play();
+    if (p && p.catch) p.catch(function(){});
+  }
+
+  function clipMs(v, fallback){
+    if (v && v.duration && isFinite(v.duration) && v.duration > 0) return Math.round(v.duration * 1000);
+    return fallback;
+  }
+
+  async function fight(run){
+    $('fight').classList.add('on');
+    for (var i = 0; i < CLIPS.length; i++){
+      if (run !== runId) return;
+      var v = loadClip(i);
+      await whenReady(v);
+      if (run !== runId) return;
+      playClip(v);
+      v.classList.add('on');
+      if (flashes) replay('pflash');
+      /* nap san canh ke tiep de khong dut hinh */
+      if (CLIPS[i+1]) loadClip(i+1);
+      await sleep(clipMs(v, CLIPS[i].ms));
+      if (run !== runId) return;
+      var next = CLIPS[i+1];
+      if (next){
+        var nv = loadClip(i+1);
+        await whenReady(nv);
+        playClip(nv);
+        v.classList.remove('on');
+        nv.classList.add('on');
+      } else {
+        v.classList.remove('on');
+      }
+      await sleep(T.cut);
+      if (run !== runId) return;
+      /* giai phong bo giai ma cua canh vua xong */
+      releaseClip(i);
+    }
+  }
+
+  /* Ban giao: den -> lo anh nen that -> dim -> mo dan sang giao dien MiniMax Code */
+  async function handover(run, api){
+    $('fight').classList.add('fade');
+    $('fight').classList.remove('on');
+    $('hud').classList.add('off');
+    await sleep(T.dim);
+    if (run !== runId) return;
+    $('bg').classList.add('clear');
+    await sleep(T.dim);
+    if (run !== runId) return;
+    $('dim').classList.add('on');
+    await sleep(T.dim);
+    if (run !== runId) return;
+    $('stage').classList.add('out');
+    await sleep(T.out);
+    if (run !== runId) return;
+    if (api && api.dismiss){ try { api.dismiss(); } catch (e) {} }
+  }
+
+  async function boot(){
+    var run = ++runId;
+    var api = window.mcodeAppearance || null;
+    var t0 = Date.now();
+    setProgress('starting', 0);
+    setStep(0);
+    startHex();
+    startClock();
+
+    var mode = 'full';
+    var reduced = false;
+    if (api && api.getSettings){
+      try {
+        var s = await api.getSettings();
+        if (s){
+          if (s.mode) mode = s.mode;
+          if (s.flashes !== undefined) flashes = !!s.flashes;
+        }
+      } catch (e) {}
+    }
+    if (api && api.getAppearance){
+      try { var a = await api.getAppearance(); reduced = !!(a && a.reducedMotion); } catch (e) {}
+    } else if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      reduced = true;
+    }
+    if (run !== runId) return;
+    if (reduced) flashes = false;
+    reducedFlag = reduced;
+    document.documentElement.classList.toggle('reduced', reduced);
+    setupClips();
+
+    if (api && api.onProgress) api.onProgress(function(p){ if (run === runId && p) setProgress(p.stage, p.value); });
+    if (api && api.onReady) api.onReady(function(){ ready = true; });
+
+    if (mode === 'off'){
+      $('stage').classList.add('out');
+      await sleep(T.out);
+      if (api && api.dismiss){ try { api.dismiss(); } catch (e) {} }
+      return;
+    }
+
+    if (!api){
+      await sleep(2000);
+      ready = true;
+    } else {
+      var waited = 0;
+      while (!ready && run === runId && waited < 25000){ await sleep(50); waited += 50; }
+    }
+    if (run !== runId) return;
+
+    var held = Date.now() - t0;
+    if (held < MIN_LOGIN) await sleep(MIN_LOGIN - held);
+    if (run !== runId) return;
+
+    setProgress('ready', 1);
+    setStep(1);
+    $('s-login').classList.add('lit');
+    if (flashes) flash();
+    await sleep(T.flash + T.hold);
+    if (run !== runId) return;
+
+    if (!api || mode === 'short'){ await handover(run, api); return; }
+
+    setStep(2);
+    $('s-login').classList.remove('on');
+    await fight(run);
+    if (run !== runId) return;
+
+    setStep(3);
+    await handover(run, api);
+  }
+
+  function flash(){ replay('curtain'); replay('scan'); replay('sheen'); }
+
+  stagger($('title'), 45);
+  stagger($('sub'), 14);
+  boot();
+})();
+</script>
+</body>
+</html>

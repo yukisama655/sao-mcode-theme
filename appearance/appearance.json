@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "sao-dark",
+      "label": "SAO Dark",
+      "description": "Nền xanh đen, nhấn vàng kiểu giao diện trong game",
+      "preview": {
+        "canvas": "#0B0D12",
+        "surface": "#141A24",
+        "accent": "#F2C94C",
+        "text": "#E8ECF4"
+      },
+      "modes": {
+        "dark": {
+          "colors": {
+            "bg_default_primary": "#0B0D12",
+            "bg_default_secondary": "#141A24",
+            "bg_default_tertiary": "#1B2331",
+            "bg_grouped_primary": "#10151E",
+            "bg_interaction_primary_default": "#1E2735",
+            "bg_interaction_primary_hover": "#263143",
+            "border_default": "#28323F",
+            "border_light": "#1E2735",
+            "icon_default_primary": "#E8ECF4",
+            "text_default_primary": "#E8ECF4",
+            "text_default_secondary": "#A8B2C1",
+            "text_default_tertiary": "#7D8798",
+            "text_default_accent": "#F2C94C",
+            "border_accent": "#F2C94C"
+          },
+          "code": {
+            "default": "#E8ECF4",
+            "muted": "#5C6675",
+            "comment": "#5C6675",
+            "keyword": "#F2C94C",
+            "string": "#6EC1FF",
+            "function": "#9BD2FF",
+            "type": "#7FE0C0",
+            "property": "#E8ECF4",
+            "number": "#FFA9A0"
+          }
+        }
+      },
+      "recipe": {
+        "elevation": "soft",
+        "shape": {
+          "controlRadius": 6,
+          "surfaceRadius": 10,
+          "composerRadius": 14,
+          "messageRadius": 10
+        }
+      }
+    }
+  ],
+  "fonts": [],
+  "wallpapers": [
+    {
+      "id": "kirito-asuna",
+      "label": "Kirito x Asuna (ảnh tĩnh 4K)",
+      "description": "Khung hình 3840x2160 chụp trực tiếp từ màn 4K 144Hz, giữ nguyên độ phân giải gốc - khong noi suy, khong video.",
+      "image": "wallpapers/kirito-asuna.jpg",
+      "defaults": {
+        "blur": 12,
+        "dim": 30,
+        "readingSurfaceOpacity": 55
+      }
+    }
+  ],
+  "pages": [
+    {
+      "slot": "boot",
+      "entry": "pages/boot/index.html",
+      "label": "Màn khởi động SAO"
+    }
+  ],
+  "settings": [
+    {
+      "key": "mode",
+      "label": "Màn khởi động",
+      "description": "Đầy đủ: LINK START rồi ba cảnh chiến. Rút gọn: bỏ cảnh chiến, chỉ còn LINK START. Tắt: không hiện màn khởi động.",
+      "type": "select",
+      "options": [
+        {
+          "value": "full",
+          "label": "Đầy đủ"
+        },
+        {
+          "value": "short",
+          "label": "Rút gọn"
+        },
+        {
+          "value": "off",
+          "label": "Tắt"
+        }
+      ],
+      "default": "full"
+    },
+    {
+      "key": "flashes",
+      "label": "Hiệu ứng chớp sáng",
+      "description": "Chớp sáng, vệt quét và màn sương khi chuyển cảnh. Tự tắt nếu hệ thống đang bật giảm chuyển động.",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}

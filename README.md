@@ -43,7 +43,7 @@ Copy toàn bộ nội dung thư mục này (kể cả thư mục `.minimax-plugi
 |---|---|
 | `.minimax-plugin/plugin.json` | metadata của plugin |
 | `appearance/appearance.json` | theme tối SAO, ảnh nền, tuỳ chọn màn khởi động |
-| `pages/boot/index.html` | màn khởi động: LINK START rồi 3 cảnh chiến full màn hình |
+| `pages/boot/index.html` | màn khởi động: LINK START rồi 3 cảnh chiến full màn hình, chuyển cảnh bằng chớp sáng cắt qua nền đen |
 | `pages/boot/*-4k.mp4` | 3 cảnh chiến bản 4K — 3840×2160 |
 | `pages/boot/*-1080p.mp4` | 3 cảnh chiến bản 1080p cho màn nhỏ / máy yếu |
 | `pages/boot/*.jpg` | poster của từng cảnh + ảnh nền ngân hà sao 4K |
@@ -55,6 +55,7 @@ Mở **Settings → Appearance**:
 
 - **Màn khởi động**: `Đầy đủ` (LINK START + 3 cảnh chiến) / `Rút gọn` (chỉ LINK START) / `Tắt`
 - **Hiệu ứng chớp sáng**: bật/tắt vệt sáng và sương mù khi chuyển cảnh
+- **Chất lượng video**: `Tự động theo màn hình` (4K trên màn ≥ 2800px) / `Ưu tiên mượt` (luôn 1080p — dùng khi máy không decode phần cứng được 4K)
 
 > Nếu Windows đang bật *"Giảm chuyển động"*, màn khởi động tự tắt animation — hình ảnh vẫn hiện.
 

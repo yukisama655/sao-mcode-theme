@@ -102,6 +102,23 @@
       "description": "Chớp sáng, vệt quét và màn sương khi chuyển cảnh. Tự tắt nếu hệ thống đang bật giảm chuyển động.",
       "type": "boolean",
       "default": true
+    },
+    {
+      "key": "quality",
+      "label": "Chất lượng video",
+      "description": "Tự động: bản 4K trên màn từ 2800px trở lên, màn nhỏ dùng 1080p. Ưu tiên mượt: luôn dùng 1080p, nhẹ hơn nhiều nếu máy không decode phần cứng được 4K.",
+      "type": "select",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Tự động theo màn hình"
+        },
+        {
+          "value": "smooth",
+          "label": "Ưu tiên mượt (luôn 1080p)"
+        }
+      ],
+      "default": "auto"
     }
   ]
 }

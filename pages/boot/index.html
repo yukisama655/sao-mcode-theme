@@ -15,23 +15,28 @@
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--line);font-family:var(--ui)}
 
 /* ---- lop nen: anh that (poster cua hinh nen video) ---- */
-.stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transition:opacity .55s linear}
+.stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transition:opacity .52s linear}
 .stage.out{opacity:0}
 .bg{position:absolute;inset:0;overflow:hidden;transition:opacity .3s linear}
 .bg img{width:100%;height:100%;object-fit:cover;display:block;animation:drift 70s ease-in-out infinite alternate}
 @keyframes drift{from{transform:scale(1.05) translate3d(-1.1%,-0.7%,0)}to{transform:scale(1.13) translate3d(1.1%,0.7%,0)}}
 .bgshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.78) 0%,rgba(11,13,18,.5) 42%,rgba(11,13,18,.86) 100%);transition:opacity .6s linear}
 .bg.clear .bgshade{opacity:0}
+/* khi vao phan chien, nen sao dung im lai: giu nguyen hinh anh
+   nhung bo duoc viec resample anh 4K o moi khung hinh */
+.stage.fighting .bg img{animation-play-state:paused}
 
 .vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(11,13,18,.1) 22%,rgba(11,13,18,.75) 100%)}
 
 /* ---- ba canh chien: nen den duc, khong lo anh nen giua cac canh ---- */
-.fight{position:absolute;inset:0;pointer-events:none}
+.fight{position:absolute;inset:0;pointer-events:none;transition:opacity .42s linear}
+.fight.fade{opacity:0}
 .fblack{position:absolute;inset:0;background:var(--bg);opacity:0}
 .fight.on .fblack{opacity:1}
-.fight.fade .fblack{opacity:0;transition:opacity .42s linear}
 .fight video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s linear;background:transparent}
 .fight video.on{opacity:1}
+/* cat canh: fade nhanh qua nen den, chi mot lop video 4K hien tai */
+.fight.cut video{transition:opacity .14s linear}
 .vstill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pflash{position:absolute;inset:0;background:var(--line);opacity:0}
 .pflash.on{animation:pflash .3s ease-out forwards}
@@ -73,13 +78,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
 .hex{position:absolute;right:calc(var(--s5) * var(--ui));top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:calc(10px * var(--ui));line-height:1.9;color:rgba(232,236,244,.22);text-align:right;white-space:pre}
 
 /* ---- lop dim luc ban giao ---- */
-.dim{position:absolute;inset:0;opacity:0;background:#05070b;transition:opacity .3s linear}
-.dim.on{opacity:.55}
+.dim{position:absolute;inset:0;opacity:0;background:#05070b;transition:opacity .4s linear}
+.dim.on{opacity:1}
 
 .scan{position:absolute;left:0;right:0;height:calc(46px * var(--ui));opacity:0;background:linear-gradient(180deg,transparent,rgba(232,236,244,.09),transparent)}
 .scan.on{animation:scan .85s ease-out forwards}
 @keyframes scan{0%{top:8%;opacity:0}25%{opacity:1}100%{top:92%;opacity:0}}
-.sheen{position:absolute;inset:-30%;opacity:0;transform:translateX(-85%);background:linear-gradient(112deg,transparent 38%,rgba(232,236,244,.06) 48%,rgba(232,236,244,.14) 50%,rgba(232,236,244,.05) 52%,transparent 62%)}
+.sheen{position:absolute;inset:-12%;opacity:0;transform:translateX(-85%);background:linear-gradient(112deg,transparent 38%,rgba(232,236,244,.06) 48%,rgba(232,236,244,.14) 50%,rgba(232,236,244,.05) 52%,transparent 62%)}
 .sheen.on{animation:sheen 1.25s cubic-bezier(.25,.1,.25,1) forwards}
 @keyframes sheen{from{transform:translateX(-85%);opacity:1}to{transform:translateX(85%);opacity:1}}
 .curtain{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(232,236,244,.95) 0%,rgba(232,236,244,.6) 50%,rgba(232,236,244,.3) 100%)}
@@ -178,16 +183,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
   window.addEventListener('resize', applyUIScale);
 
   var MIN_LOGIN = 1500;
-  var T = { flash:450, hold:1250, cut:280, dim:300, out:550 };
-  /* Chon nguon video theo do phan gia hien thi that.
+  /* moi moc chuyen tiep dung voi thoi luong transition tuong ung trong CSS,
+     de khong co hien tuong "cau" giua cac buoc */
+  var T = { flash:450, hold:1250, cutOut:140, cutIn:200, fade:420, dim:400, out:520 };
+  /* Chon nguon video theo do phan gia hien thi that + tuy chon cua nguoi dung.
      4K khi man >= 2800px effective (3840x2160 native), nguoc lai dung ban 1080p
-     de giu RAM nhe tren man nho. */
-  var SUF = USE_4K ? '-4k' : '-1080p';
-  var CLIPS = [
-    { src:'g1' + SUF + '.mp4', poster:'g1.jpg', ms:6370 },
-    { src:'g2' + SUF + '.mp4', poster:'g2.jpg', ms:1100 },
-    { src:'g3' + SUF + '.mp4', poster:'g3.jpg', ms:1960 }
-  ];
+     de giu RAM nhe tren man nho. Che do "smooth" luon dung ban 1080p. */
+  var quality = 'auto';
+  var CLIPS = [];
+  function buildClips(){
+    var suf = (USE_4K && quality !== 'smooth') ? '-4k' : '-1080p';
+    return [
+      { src:'g1' + suf + '.mp4', poster:'g1.jpg', ms:6370 },
+      { src:'g2' + suf + '.mp4', poster:'g2.jpg', ms:1100 },
+      { src:'g3' + suf + '.mp4', poster:'g3.jpg', ms:1960 }
+    ];
+  }
   var STEPS = ['[ 01 / 04 ] KHỞI ĐỘNG', '[ 02 / 04 ] LINK START', '[ 03 / 04 ] CHIẾN ĐẤU', '[ 04 / 04 ] BÀN GIAO'];
   var MSG = {
     'starting':'Đang khởi động',
@@ -273,9 +284,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
   function loadClip(i){
     var v = clipEl(i);
     if (v.getAttribute('src')) return v;
-    v.src = CLIPS[i].src;
-    v.poster = CLIPS[i].poster;
+    /* dat preload truoc src: gan src truoc se lam trinh chon tai chay lai,
+      co the gay "hop den" giua cac canh */
     v.preload = 'auto';
+    v.poster = CLIPS[i].poster;
+    v.src = CLIPS[i].src;
     return v;
   }
 
@@ -288,6 +301,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
     v.removeAttribute('poster');
     try { v.load(); } catch (e) {}
     v._mcodeReleasing = false;
+  }
+
+  /* Giai phong decoder khi he thong rong tranh: v.load() la thao tac
+     nang, neu chay dung luc cat canh se gay "cau" ngay tai diem chuyen tiep. */
+  function scheduleRelease(i){
+    setTimeout(function(){ releaseClip(i); }, 250);
   }
 
   function showStill(idx){
@@ -319,20 +338,36 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
     loadClip(0);
   }
 
-  function whenReady(v){
+  /* Cho video co khung hinh that truoc khi hien: readyState >= 3.
+     Video chi duoc fade vao khi da co frame nen khong con "hop den"
+     o giua cac canh. */
+  function whenFrameReady(v){
     return new Promise(function(res){
-      if (v.readyState >= 1) { res(); return; }
+      if (v.readyState >= 3) { res(true); return; }
       var done = false;
-      function fin(){ if (!done){ done = true; res(); } }
-      v.addEventListener('loadedmetadata', fin, { once: true });
-      setTimeout(fin, 2000);
+      function fin(ok){ if (!done){ done = true; res(ok); } }
+      v.addEventListener('canplay', function(){ fin(true); }, { once: true });
+      v.addEventListener('loadeddata', function(){ fin(v.readyState >= 2); }, { once: true });
+      v.addEventListener('error', function(){ fin(false); }, { once: true });
+      setTimeout(function(){ fin(v.readyState >= 2); }, 2500);
+    });
+  }
+
+  /* Cho clip chay toi het; do dai file lam fallback neu 'ended' khong den. */
+  function waitClipEnd(v, ms){
+    return new Promise(function(res){
+      var done = false;
+      function fin(){ if (!done){ done = true; v.removeEventListener('ended', fin); res(); } }
+      v.addEventListener('ended', fin);
+      setTimeout(fin, ms + 2000);
     });
   }
 
   function playClip(v){
-    try { v.currentTime = 0; } catch (e) {}
+    try { if (v.currentTime > 0.05) v.currentTime = 0; } catch (e) {}
     var p = v.play();
-    if (p && p.catch) p.catch(function(){});
+    if (p && p.catch) p.catch(function(err){ if (window.console) console.warn('[sao-boot] play failed', err); });
+    return p;
   }
 
   function clipMs(v, fallback){
@@ -341,45 +376,56 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
   }
 
   async function fight(run){
+    $('stage').classList.add('fighting');
     $('fight').classList.add('on');
+    $('fight').classList.add('cut');
     for (var i = 0; i < CLIPS.length; i++){
       if (run !== runId) return;
       var v = loadClip(i);
-      await whenReady(v);
+      /* canh moi chi duoc bat len khi video da co khung hinh that */
+      var ok = await whenFrameReady(v);
       if (run !== runId) return;
       playClip(v);
       v.classList.add('on');
       if (flashes) replay('pflash');
+      if (window.console) console.info('[sao-boot] canh ' + (i+1) + ' len man, co frame: ' + ok);
       /* nap san canh ke tiep de khong dut hinh */
       if (CLIPS[i+1]) loadClip(i+1);
-      await sleep(clipMs(v, CLIPS[i].ms));
+      await waitClipEnd(v, clipMs(v, CLIPS[i].ms));
       if (run !== runId) return;
       var next = CLIPS[i+1];
       if (next){
         var nv = loadClip(i+1);
-        await whenReady(nv);
-        playClip(nv);
+        /* canh sau phai san frame truoc, neu khong se co mot nhip trong
+           (video chua co frame -> man den roi moi bung hinh) */
+        await whenFrameReady(nv);
+        if (run !== runId) return;
+        /* cat qua nen den thay vi crossfade: chi mot lop video 4K duoc
+           composite, GPU khong phai blend hai video 4K cung luc */
         v.classList.remove('on');
+        await sleep(T.cutOut);
+        if (run !== runId) return;
+        playClip(nv);
         nv.classList.add('on');
+        if (flashes) replay('pflash');
+        await sleep(T.cutIn);
       } else {
         v.classList.remove('on');
+        await sleep(T.cutOut);
       }
-      await sleep(T.cut);
       if (run !== runId) return;
-      /* giai phong bo giai ma cua canh vua xong */
-      releaseClip(i);
+      /* giai phong bo giai ma cua canh vua xong, khong chay ngay giua
+         luc dang cat canh */
+      scheduleRelease(i);
     }
   }
 
-  /* Ban giao: den -> lo anh nen that -> dim -> mo dan sang giao dien MiniMax Code */
+  /* Ban giao: cat noi dung -> mo den -> mo dan sang giao dien MiniMax Code.
+     Cac buoc noi tiep nhau va dung dung thoi luong transition trong CSS. */
   async function handover(run, api){
     $('fight').classList.add('fade');
-    $('fight').classList.remove('on');
     $('hud').classList.add('off');
-    await sleep(T.dim);
-    if (run !== runId) return;
-    $('bg').classList.add('clear');
-    await sleep(T.dim);
+    await sleep(T.fade);
     if (run !== runId) return;
     $('dim').classList.add('on');
     await sleep(T.dim);
@@ -407,6 +453,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
         if (s){
           if (s.mode) mode = s.mode;
           if (s.flashes !== undefined) flashes = !!s.flashes;
+          if (s.quality) quality = s.quality;
         }
       } catch (e) {}
     }
@@ -419,6 +466,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(
     if (reduced) flashes = false;
     reducedFlag = reduced;
     document.documentElement.classList.toggle('reduced', reduced);
+    CLIPS = buildClips();
     setupClips();
 
     if (api && api.onProgress) api.onProgress(function(p){ if (run === runId && p) setProgress(p.stage, p.value); });

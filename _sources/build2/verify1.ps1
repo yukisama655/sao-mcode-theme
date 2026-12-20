@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$repo = 'C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme'
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Write-Output '=== 1. TRICH + NODE --CHECK ==='
 $html = Get-Content -LiteralPath (Join-Path $repo 'pages\boot\index.html') -Raw
 $m = [regex]::Match($html, '(?s)<script>(.*?)</script>')

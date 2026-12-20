@@ -1,5 +1,5 @@
 $ErrorActionPreference='Continue'
-$repo='C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme'
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $b=Join-Path $repo '_sources\build2'
 $out=Join-Path $b 'out'
 $src=Join-Path $b 'p2_3'

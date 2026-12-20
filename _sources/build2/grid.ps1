@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
-$out = 'C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme\_sources\build2\out\login'
-$sun = Join-Path $env:TEMP 'wes\kirito-alice-asuna-crossed-swords-sunset-sword-art-online.mp4'
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$out = Join-Path $PSScriptRoot 'out\login'
+$sun = Join-Path $repo '_sources\login-crossed-swords.mp4'
 $f = Join-Path $out 'grid_src.png'
 & ffmpeg -y -v error -ss 5.0 -i $sun -frames:v 1 $f
 # ve duong doc: moi 100px 1 duong mong; moi 500px 1 duong dam hon

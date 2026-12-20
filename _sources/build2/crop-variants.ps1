@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
-$out = 'C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme\_sources\build2\out\login'
-$sun = Join-Path $env:TEMP 'wes\kirito-alice-asuna-crossed-swords-sunset-sword-art-online.mp4'
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$out = Join-Path $PSScriptRoot 'out\login'
+$sun = Join-Path $repo '_sources\login-crossed-swords.mp4'
 $vars = @{ 'A' = 'crop=1140:640:790:0'; 'B' = 'crop=1140:640:790:440'; 'C' = 'crop=1140:640:760:200' }
 foreach ($k in @('A','B','C')) {
   & ffmpeg -y -v error -ss 5.0 -i $sun -vf ($vars[$k] + ',scale=760:-1') -frames:v 1 (Join-Path $out ("var_$k.png"))

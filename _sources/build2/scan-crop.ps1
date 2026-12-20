@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
-$src = Join-Path $env:TEMP 'wes\kirito-alice-asuna-crossed-swords-sunset-sword-art-online.mp4'
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$src = Join-Path $repo '_sources\login-crossed-swords.mp4'
 $out = Join-Path $PSScriptRoot 'out\login'
 
 # Soi mep trai cua source tai nhieu thoi diem, de tim x toi thuong Alice bien mat

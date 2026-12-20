@@ -2,43 +2,43 @@
   "schemaVersion": 1,
   "themes": [
     {
-      "id": "sao-dark",
-      "label": "SAO Dark",
-      "description": "Nền xanh đen, nhấn vàng kiểu giao diện trong game",
+      "id": "sao-deep-dive",
+      "label": "SAO Deep Dive",
+      "description": "Nền xanh đen, chữ trắng lạnh, nhấn xanh cyan và vàng ánh sáng kỹ năng.",
       "preview": {
-        "canvas": "#0B0D12",
-        "surface": "#141A24",
-        "accent": "#F2C94C",
-        "text": "#E8ECF4"
+        "canvas": "#05080E",
+        "surface": "#0A111D",
+        "accent": "#7FD0FF",
+        "text": "#F2F6FB"
       },
       "modes": {
         "dark": {
           "colors": {
-            "bg_default_primary": "#0B0D12",
-            "bg_default_secondary": "#141A24",
-            "bg_default_tertiary": "#1B2331",
-            "bg_grouped_primary": "#10151E",
-            "bg_interaction_primary_default": "#1E2735",
-            "bg_interaction_primary_hover": "#263143",
-            "border_default": "#28323F",
-            "border_light": "#1E2735",
-            "icon_default_primary": "#E8ECF4",
-            "text_default_primary": "#E8ECF4",
-            "text_default_secondary": "#A8B2C1",
-            "text_default_tertiary": "#7D8798",
-            "text_default_accent": "#F2C94C",
-            "border_accent": "#F2C94C"
+            "bg_default_primary": "#05080E",
+            "bg_default_secondary": "#0A111D",
+            "bg_default_tertiary": "#101A2A",
+            "bg_grouped_primary": "#070C16",
+            "bg_interaction_primary_default": "#111C2E",
+            "bg_interaction_primary_hover": "#18273E",
+            "border_default": "#1F2E45",
+            "border_light": "#142034",
+            "icon_default_primary": "#E8F1FB",
+            "text_default_primary": "#F2F6FB",
+            "text_default_secondary": "#B3C0D2",
+            "text_default_tertiary": "#7E8DA2",
+            "text_default_accent": "#7FD0FF",
+            "border_accent": "#7FD0FF"
           },
           "code": {
-            "default": "#E8ECF4",
-            "muted": "#5C6675",
-            "comment": "#5C6675",
+            "default": "#F2F6FB",
+            "muted": "#5C6B80",
+            "comment": "#5C6B80",
             "keyword": "#F2C94C",
-            "string": "#6EC1FF",
-            "function": "#9BD2FF",
-            "type": "#7FE0C0",
-            "property": "#E8ECF4",
-            "number": "#FFA9A0"
+            "string": "#7FD0FF",
+            "function": "#9AD9FF",
+            "type": "#9BE7CF",
+            "property": "#F2F6FB",
+            "number": "#FFB3A7"
           }
         }
       },
@@ -46,9 +46,9 @@
         "elevation": "soft",
         "shape": {
           "controlRadius": 6,
-          "surfaceRadius": 10,
-          "composerRadius": 14,
-          "messageRadius": 10
+          "surfaceRadius": 12,
+          "composerRadius": 16,
+          "messageRadius": 12
         }
       }
     }
@@ -56,29 +56,52 @@
   "fonts": [],
   "wallpapers": [
     {
-      "id": "kirito-asuna",
-      "label": "Kirito x Asuna (ảnh tĩnh 4K)",
-      "description": "Khung hình 3840x2160 chụp trực tiếp từ màn 4K 144Hz, giữ nguyên độ phân giải gốc - khong noi suy, khong video.",
-      "image": "wallpapers/kirito-asuna.jpg",
+      "id": "kirito-asuna-4k",
+      "label": "Kirito × Asuna — Đồng hoa hoàng hôn (4K tĩnh)",
+      "description": "Ảnh tĩnh 3840×2160, nâng nét 2 pass Real-ESRGAN từ bản 1920×1080 gốc. Nền mặc định của bản này.",
       "defaults": {
-        "blur": 12,
-        "dim": 30,
-        "readingSurfaceOpacity": 55
-      }
+        "blur": 0,
+        "dim": 24,
+        "readingSurfaceOpacity": 60
+      },
+      "image": "wallpapers/kirito-asuna-4k.jpg"
+    },
+    {
+      "id": "kirito-asuna-motion",
+      "label": "Kirito × Asuna — Aincrad (động, WebP)",
+      "description": "Ảnh động WebP 1920×1080@12fps. Chạy được kể cả khi Windows đang tắt hiệu ứng chuyển động, nên nền không bị đứng thành ảnh tĩnh.",
+      "defaults": {
+        "blur": 0,
+        "dim": 24,
+        "readingSurfaceOpacity": 60
+      },
+      "image": "wallpapers/kirito-asuna-motion.webp"
+    },
+    {
+      "id": "kirito-asuna-hill",
+      "label": "Kirito × Asuna — Aincrad (video 1080p60)",
+      "description": "Video gốc của tác phẩm (1920×1080@60fps, 11s lặp). Chỉ chạy khi hệ thống cho phép chuyển động; nếu không, app hiện poster tĩnh.",
+      "defaults": {
+        "blur": 0,
+        "dim": 24,
+        "readingSurfaceOpacity": 60
+      },
+      "video": "wallpapers/kirito-asuna-scene.mp4",
+      "poster": "wallpapers/kirito-asuna-poster.jpg"
     }
   ],
   "pages": [
     {
       "slot": "boot",
       "entry": "pages/boot/index.html",
-      "label": "Màn khởi động SAO"
+      "label": "Màn khởi động SAO (đăng nhập → Enter → LINK START → 3 cảnh chiến)"
     }
   ],
   "settings": [
     {
       "key": "mode",
       "label": "Màn khởi động",
-      "description": "Đầy đủ: LINK START rồi ba cảnh chiến. Rút gọn: bỏ cảnh chiến, chỉ còn LINK START. Tắt: không hiện màn khởi động.",
+      "description": "Đầy đủ: nhập tên → nhấn Enter → LINK START (2s) → ba cảnh chiến. Rút gọn: nhập tên → Enter → LINK START, không có cảnh chiến. Tắt: không hiện màn khởi động.",
       "type": "select",
       "options": [
         {
@@ -99,7 +122,7 @@
     {
       "key": "flashes",
       "label": "Hiệu ứng chớp sáng",
-      "description": "Chớp sáng, vệt quét và màn sương khi chuyển cảnh. Tự tắt nếu hệ thống đang bật giảm chuyển động.",
+      "description": "Chớp sáng trắng khi chuyển cảnh; tắt thì chuyển qua nền tối. Tự tắt nếu hệ thống đang bật giảm chuyển động.",
       "type": "boolean",
       "default": true
     },
@@ -119,6 +142,27 @@
         }
       ],
       "default": "auto"
+    },
+    {
+      "key": "motion",
+      "label": "Hiệu ứng chuyển động",
+      "description": "Windows đang tắt animation nên mặc định 'Theo hệ thống' sẽ chỉ hiện màn đăng nhập. 'Luôn đầy đủ' ép phát đủ 3 cảnh chiến. 'Rút gọn' luôn chỉ hiện màn đăng nhập.",
+      "type": "select",
+      "options": [
+        {
+          "value": "system",
+          "label": "Theo hệ thống"
+        },
+        {
+          "value": "full",
+          "label": "Luôn đầy đủ (ép 3 cảnh chiến)"
+        },
+        {
+          "value": "reduced",
+          "label": "Rút gọn (luôn chỉ hiện màn đăng nhập)"
+        }
+      ],
+      "default": "full"
     }
   ]
 }

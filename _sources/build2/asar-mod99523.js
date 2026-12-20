@@ -1,0 +1,5 @@
+const fs=require('fs');
+const dir=process.env.LOCALAPPDATA+'\\Temp\\asar-wall';
+const files=['out___next__static__chunks__66920-e6eee60e9729934d.js','out___next__static__chunks__app__(pages)__(mavis)__archon__page-0547d667f5f245df.js'];
+function mod(c,id){const key=id+':function(';const i=c.indexOf(key);if(i<0)return null;const start=c.indexOf('{',i);let d=0,p=start,inStr=null,esc=false;for(;p<c.length;p++){const ch=c[p];if(esc){esc=false;continue;}if(ch==='\\'){esc=true;continue;}if(inStr){if(ch===inStr)inStr=null;continue;}if(ch==='"'||ch==="'"||ch==='`'){inStr=ch;continue;}if(ch==='{'){d++;}else if(ch==='}'){d--;if(d===0)return c.slice(start,p+1);}}return null;}
+for(const f of files){const c=fs.readFileSync(dir+'\\'+f,'utf8');const m=mod(c,'99523');if(m){console.log('=== '+f+' ===');console.log(m);}}

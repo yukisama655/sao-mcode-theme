@@ -2,519 +2,563 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SAO Boot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAO Theme · Boot</title>
 <style>
 :root{
-  --bg:#0b0d12; --line:#e8ecf4; --dim:#7d8798; --accent:#f2c94c; --cold:#6ec1ff;
-  --ui:"Segoe UI",system-ui,sans-serif;
-  --mono:Consolas,"Cascadia Mono",monospace;
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;--ui:1;
+  --ink:#04070d;
+  --text:#eef4fb;
+  --cyan:#4fc3f7;
+  --cyan-soft:#8fdcff;
+  --muted:rgba(238,244,251,.52);
+  --dim:rgba(238,244,251,.3);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Cascadia Mono',ui-monospace,Consolas,'Courier New',monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--line);font-family:var(--ui)}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 
-/* ---- lop nen: anh that (poster cua hinh nen video) ---- */
-.stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transition:opacity .52s linear}
-.stage.out{opacity:0}
-.bg{position:absolute;inset:0;overflow:hidden;transition:opacity .3s linear}
-.bg img{width:100%;height:100%;object-fit:cover;display:block;animation:drift 70s ease-in-out infinite alternate}
-@keyframes drift{from{transform:scale(1.05) translate3d(-1.1%,-0.7%,0)}to{transform:scale(1.13) translate3d(1.1%,0.7%,0)}}
-.bgshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.78) 0%,rgba(11,13,18,.5) 42%,rgba(11,13,18,.86) 100%);transition:opacity .6s linear}
-.bg.clear .bgshade{opacity:0}
-/* khi vao phan chien, nen sao dung im lai: giu nguyen hinh anh
-   nhung bo duoc viec resample anh 4K o moi khung hinh */
-.stage.fighting .bg img{animation-play-state:paused}
+/* ===== STAGE ===== */
+.stage{position:fixed;inset:0;z-index:20;overflow:hidden;transition:opacity .45s var(--ease)}
+.stage.fade{opacity:0}
 
-.vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(11,13,18,.1) 22%,rgba(11,13,18,.75) 100%)}
+/* ===== ART: KIRITO x ASUNA (KHAC HINH WALLPAPER) ===== */
+.art{position:absolute;inset:0;overflow:hidden;background:var(--ink)}
+.art-frame{position:absolute;right:0;top:0;height:100%;overflow:hidden}
+.art-frame video{height:100%;width:auto;display:block;object-fit:cover;
+  opacity:0;transform:scale(1.03);transition:opacity 1.2s var(--ease),transform 30s linear}
+.art.on .art-frame video{opacity:1;transform:scale(1.12)}
+.art-frame::after{content:'';position:absolute;left:0;top:0;bottom:0;width:190px;
+  background:linear-gradient(90deg,var(--ink) 0%,rgba(4,7,13,.82) 38%,rgba(4,7,13,0) 100%)}
+.art .scrim{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,7,13,.6) 0%,rgba(4,7,13,.05) 34%,rgba(4,7,13,.62) 100%)}
+.art .vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 100% at 62% 45%,transparent 30%,rgba(3,5,10,.88) 100%)}
 
-/* ---- ba canh chien: nen den duc, khong lo anh nen giua cac canh ---- */
-.fight{position:absolute;inset:0;pointer-events:none;transition:opacity .42s linear}
-.fight.fade{opacity:0}
-.fblack{position:absolute;inset:0;background:var(--bg);opacity:0}
-.fight.on .fblack{opacity:1}
-.fight video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s linear;background:transparent}
-.fight video.on{opacity:1}
-/* cat canh: fade nhanh qua nen den, chi mot lop video 4K hien tai */
-.fight.cut video{transition:opacity .14s linear}
-.vstill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pflash{position:absolute;inset:0;background:var(--line);opacity:0}
-.pflash.on{animation:pflash .3s ease-out forwards}
-@keyframes pflash{0%{opacity:.6}100%{opacity:0}}
+/* ===== NHIP ===== */
+.beat{position:absolute;inset:0;z-index:24;opacity:0;visibility:hidden;
+  transition:opacity .5s var(--ease),visibility 0s linear .5s}
+.beat.on{opacity:1;visibility:visible;transition:opacity .5s var(--ease)}
 
-/* ---- LINK START ---- */
-.link{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(var(--s5) * var(--ui));opacity:0;visibility:hidden;transition:opacity .25s linear}
-.link.on{opacity:1;visibility:visible}
-.ringwrap{position:relative;width:calc(300px * var(--ui));height:calc(300px * var(--ui))}
-.ringwrap svg{position:absolute;inset:0;width:100%;height:100%}
-.spin-cw{transform-box:fill-box;transform-origin:center;animation:spinCW 4.2s linear infinite}
-.spin-ccw{transform-box:fill-box;transform-origin:center;animation:spinCCW 5.5s linear infinite}
-@keyframes spinCW{to{transform:rotate(360deg)}}
-@keyframes spinCCW{to{transform:rotate(-360deg)}}
-.title{margin:0;font-size:calc(30px * var(--ui));font-weight:600;letter-spacing:.32em;text-indent:.32em;color:var(--line)}
-.title .ch{display:inline-block;opacity:0;transform:translateY(calc(3px * var(--ui)));filter:blur(calc(2px * var(--ui)));animation:chIn .28s cubic-bezier(.22,1,.36,1) forwards}
-.title .sp{display:inline-block;width:.32em}
-@keyframes chIn{to{opacity:1;transform:translateY(0);filter:blur(0)}}
-.link.lit .title .ch{color:var(--accent)}
-.sub{margin:0;font-family:var(--mono);font-size:calc(12px * var(--ui));letter-spacing:.3em;color:var(--dim)}
+/* ===== 1 · MAN DANG NHAP GAME ===== */
+.client{position:absolute;left:clamp(38px,6vw,120px);top:50%;transform:translateY(-50%);
+  width:clamp(300px,26vw,410px)}
+.client-tag{font-family:var(--mono);font-size:10px;letter-spacing:.4em;color:var(--cyan);
+  opacity:0;transform:translateY(6px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.client-title{margin:16px 0 0;font-weight:200;font-size:clamp(22px,2.7vw,38px);letter-spacing:.24em;
+  text-indent:.24em;color:var(--text);opacity:0;transform:translateY(10px);
+  transition:opacity .7s var(--ease) .12s,transform .7s var(--ease) .12s}
+.client-rule{height:1px;margin:22px 0 24px;width:0;background:linear-gradient(90deg,var(--cyan),rgba(79,195,247,0));
+  transition:width .8s var(--ease) .26s}
+.beat.on .client-tag{opacity:1;transform:none}
+.beat.on .client-title{opacity:1;transform:none}
+.beat.on .client-rule{width:132px}
 
-/* ---- HUD ---- */
-.hud{position:absolute;inset:calc(var(--s6) * var(--ui));transition:opacity .4s linear}
-.hud.off{opacity:0}
-.brackets{position:absolute;inset:0;width:100%;height:100%}
-.hud-top,.hud-bot{position:absolute;left:0;right:0;display:flex;justify-content:space-between;font-family:var(--mono);font-size:calc(11px * var(--ui));letter-spacing:.16em;color:var(--dim)}
-.hud-top{top:0;align-items:flex-start}
-.hud-bot{bottom:0;align-items:center}
-.brand strong{display:block;font-family:var(--ui);font-size:calc(14px * var(--ui));font-weight:700;letter-spacing:.16em;color:var(--line)}
-.brand span{display:block;margin-top:calc(var(--s1) * var(--ui));font-size:calc(9px * var(--ui));letter-spacing:.22em}
-.clock{margin-top:calc(var(--s3) * var(--ui));font-size:calc(10px * var(--ui));color:var(--dim)}
-.eq{display:inline-flex;align-items:flex-end;gap:calc(2px * var(--ui));height:calc(11px * var(--ui));margin-right:calc(var(--s3) * var(--ui))}
-.eq i{width:calc(2px * var(--ui));background:var(--cold);animation:eq .9s ease-in-out infinite alternate}
-.eq i:nth-child(2){animation-delay:.2s}
-.eq i:nth-child(3){animation-delay:.4s}
-@keyframes eq{from{height:3px;opacity:.45}to{height:11px;opacity:1}}
-.track{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(33vw,calc(440px * var(--ui)));height:calc(2px * var(--ui));background:rgba(232,236,244,.14)}
-.track i{display:block;width:0;height:100%;background:var(--line);transition:width .5s cubic-bezier(.22,1,.36,1)}
-.hex{position:absolute;right:calc(var(--s5) * var(--ui));top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:calc(10px * var(--ui));line-height:1.9;color:rgba(232,236,244,.22);text-align:right;white-space:pre}
+.field-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.34em;color:var(--muted);
+  opacity:0;transition:opacity .6s var(--ease) .38s}
+.field-box{margin-top:10px;height:46px;display:flex;align-items:center;gap:2px;padding:0 14px;
+  border:1px solid rgba(238,244,251,.2);background:rgba(4,7,13,.6);
+  font-family:var(--mono);font-size:15px;letter-spacing:.22em;color:var(--text);
+  opacity:0;transform:translateY(8px);
+  transition:opacity .6s var(--ease) .46s,transform .6s var(--ease) .46s}
+.beat.on .field-label{opacity:1}
+.beat.on .field-box{opacity:1;transform:none}
+.caret{width:1px;height:17px;background:var(--cyan);box-shadow:0 0 8px rgba(79,195,247,.8);
+  animation:blink 1.05s steps(1,end) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 
-/* ---- lop dim luc ban giao ---- */
-.dim{position:absolute;inset:0;opacity:0;background:#05070b;transition:opacity .4s linear}
-.dim.on{opacity:1}
+.btn{margin-top:22px;display:inline-block;padding:12px 30px;border:1px solid var(--cyan);
+  color:var(--cyan);font-family:var(--mono);font-size:11.5px;letter-spacing:.34em;
+  background:transparent;cursor:pointer;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .6s var(--ease) .58s,transform .6s var(--ease) .58s,background .35s var(--ease),color .35s var(--ease)}
+.beat.on .btn{opacity:1;transform:none}
+.btn.on{background:var(--cyan);color:var(--ink);box-shadow:0 0 30px rgba(79,195,247,.35)}
+.btn:hover{background:rgba(79,195,247,.14)}
+.client-hint{margin-top:16px;font-family:var(--mono);font-size:9.5px;letter-spacing:.3em;color:var(--dim);
+  opacity:0;transition:opacity .6s var(--ease) .7s}
+.beat.on .client-hint{opacity:1}
+.client-hint .key{color:var(--cyan-soft)}
 
-.scan{position:absolute;left:0;right:0;height:calc(46px * var(--ui));opacity:0;background:linear-gradient(180deg,transparent,rgba(232,236,244,.09),transparent)}
-.scan.on{animation:scan .85s ease-out forwards}
-@keyframes scan{0%{top:8%;opacity:0}25%{opacity:1}100%{top:92%;opacity:0}}
-.sheen{position:absolute;inset:-12%;opacity:0;transform:translateX(-85%);background:linear-gradient(112deg,transparent 38%,rgba(232,236,244,.06) 48%,rgba(232,236,244,.14) 50%,rgba(232,236,244,.05) 52%,transparent 62%)}
-.sheen.on{animation:sheen 1.25s cubic-bezier(.25,.1,.25,1) forwards}
-@keyframes sheen{from{transform:translateX(-85%);opacity:1}to{transform:translateX(85%);opacity:1}}
-.curtain{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(232,236,244,.95) 0%,rgba(232,236,244,.6) 50%,rgba(232,236,244,.3) 100%)}
-.curtain.on{animation:curtain 1.1s cubic-bezier(.22,1,.36,1) forwards}
-@keyframes curtain{0%{opacity:0}28%{opacity:.9}100%{opacity:0}}
+.foot{position:absolute;left:clamp(38px,6vw,120px);right:clamp(38px,6vw,120px);bottom:clamp(22px,3.4vh,44px);
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.28em;color:var(--dim);
+  opacity:0;transition:opacity .6s var(--ease) .8s}
+.beat.on .foot{opacity:1}
 
-/* giam chuyen dong: bo hieu ung giat, giu nguyen noi dung chuyen dong */
-.reduced .bg img{animation:none}
-.reduced .spin-cw,.reduced .spin-ccw,.reduced .eq i{animation:none}
-.reduced .spin-ccw circle{stroke-opacity:.45}
-.reduced .title .ch{animation:none;opacity:1;transform:none;filter:none}
+/* ===== 2 · LINK START + LOADING ===== */
+.beat-load{place-items:center;text-align:center}
+.load-wrap{display:flex;flex-direction:column;align-items:center}
+.link-word{display:flex;justify-content:center;font-weight:200;font-size:clamp(52px,8.6vw,160px);
+  line-height:.92;letter-spacing:.1em;color:#fff;text-shadow:0 0 70px rgba(79,195,247,.34)}
+.link-word span{display:inline-block;opacity:0;transform:translateY(.1em);filter:blur(13px);
+  transition:opacity .5s var(--ease),transform .5s var(--ease),filter .5s var(--ease);transition-delay:var(--d,0ms)}
+.beat.on .link-word span{opacity:1;transform:none;filter:none}
+.link-word .sp{width:.28em}
+
+.load-bar{position:relative;margin-top:34px;width:min(440px,62vw);height:3px;
+  background:rgba(238,244,251,.14);overflow:hidden}
+.load-fill{position:absolute;left:0;top:0;bottom:0;width:0;
+  background:linear-gradient(90deg,rgba(79,195,247,.5),var(--cyan));
+  box-shadow:0 0 14px rgba(79,195,247,.55)}
+.load-ticks{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(4,7,13,.92) 0 2px,transparent 2px 16px)}
+.load-status{margin-top:14px;font-family:var(--mono);font-size:10px;letter-spacing:.38em;color:var(--cyan-soft);
+  opacity:0;transition:opacity .4s var(--ease) .25s}
+.beat.on .load-status{opacity:1}
+
+/* ===== GOC MAN HINH ===== */
+.corners{position:absolute;inset:clamp(16px,2.2vw,40px);pointer-events:none;z-index:26}
+.corners i{position:absolute;width:26px;height:26px;border:1px solid rgba(238,244,251,.14)}
+.corners .a{top:0;left:0;border-right:0;border-bottom:0}
+.corners .b{top:0;right:0;border-left:0;border-bottom:0}
+.corners .c{bottom:0;left:0;border-right:0;border-top:0}
+.corners .d{bottom:0;right:0;border-left:0;border-top:0}
+.skip{position:absolute;top:clamp(20px,2.6vw,44px);right:clamp(20px,2.6vw,44px);z-index:28;
+  padding:8px 14px;border:1px solid rgba(238,244,251,.22);background:transparent;color:var(--dim);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;cursor:pointer;transition:.22s var(--ease)}
+.skip:hover{color:var(--text);border-color:var(--cyan)}
+
+/* ===== THEO CHIEN ===== */
+.battle{position:fixed;inset:0;z-index:30;overflow:hidden;background:var(--ink);transition:opacity .4s var(--ease)}
+.battle.fade{opacity:0}
+.battle video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:var(--ink);opacity:0;transition:opacity .16s linear}
+.battle video.on{opacity:1}
+
+/* ===== CHOP SANG ===== */
+.flash{position:fixed;inset:0;z-index:60;background:var(--text);opacity:0;pointer-events:none;transition:opacity .24s ease-out;will-change:opacity}
+.flash.dark{background:var(--ink)}
+.flash.on{opacity:1;transition:opacity .07s ease-in}
+
+body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !important;transition:none !important}
 </style>
 </head>
 <body>
 
 <div class="stage" id="stage">
-  <div class="bg" id="bg">
-    <img id="bg-img" src="starfield.jpg" alt="">
-    <div class="bgshade"></div>
-  </div>
-  <div class="vignette"></div>
-
-  <div class="fight" id="fight">
-    <div class="fblack"></div>
-    <video id="v0" muted playsinline preload="none"></video>
-    <video id="v1" muted playsinline preload="none"></video>
-    <video id="v2" muted playsinline preload="none"></video>
-    <div class="pflash" id="pflash"></div>
+  <div class="art" id="art">
+    <div class="art-frame">
+      <video id="artvid" muted playsinline loop preload="auto" poster="login.jpg"></video>
+    </div>
+    <div class="scrim"></div><div class="vig"></div>
   </div>
 
-  <section class="link on" id="s-login">
-    <div class="ringwrap">
-      <svg viewBox="0 0 320 320" aria-hidden="true">
-        <g class="spin-cw">
-          <circle cx="160" cy="160" r="146" fill="none" stroke="var(--line)" stroke-opacity=".85" stroke-width="3" stroke-dasharray="430 140 160 220" stroke-linecap="round"/>
-          <circle cx="160" cy="14" r="4.5" fill="var(--line)"/>
-        </g>
-        <g class="spin-ccw">
-          <circle cx="160" cy="160" r="122" fill="none" stroke="var(--line)" stroke-opacity=".22" stroke-width="1" stroke-dasharray="6 10"/>
-        </g>
-        <circle id="arc" cx="160" cy="160" r="104" fill="none" stroke="var(--accent)" stroke-width="3"
-                pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 160 160)"/>
-      </svg>
+  <div class="beat on" id="bLogin">
+    <div class="client">
+      <div class="client-tag">AINCRAD &middot; SEASON ONE</div>
+      <h1 class="client-title">SWORD ART ONLINE</h1>
+      <div class="client-rule"></div>
+      <div class="field-label">PLAYER NAME</div>
+      <div class="field-box"><span id="typed"></span><span class="caret" id="caret"></span></div>
+      <button class="btn" id="loginBtn" type="button">LOG IN</button>
+      <div class="client-hint">PRESS <span class="key">ENTER</span> TO LOG IN</div>
     </div>
-    <p class="title" id="title">LINK START</p>
-    <p class="sub" id="sub">KHỞI ĐỘNG HỆ THỐNG</p>
-  </section>
-
-  <div class="hud" id="hud">
-    <svg class="brackets" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <g fill="none" stroke="var(--line)" stroke-opacity=".5" stroke-width="1.5">
-        <path d="M0 8 V0 H8" vector-effect="non-scaling-stroke"/>
-        <path d="M92 0 H100 V8" vector-effect="non-scaling-stroke"/>
-        <path d="M100 92 V100 H92" vector-effect="non-scaling-stroke"/>
-        <path d="M8 100 H0 V92" vector-effect="non-scaling-stroke"/>
-      </g>
-    </svg>
-    <div class="hud-top">
-      <div class="brand">
-        <strong>MÀN KHỞI ĐỘNG</strong>
-        <span>BOOT SEQUENCE</span>
-        <div class="clock" id="clock">T+ 00:00</div>
-      </div>
-      <div>ESC · BỎ QUA</div>
+    <div class="foot">
+      <span>v1.0 &middot; AINCRAD</span>
+      <span>OPTION &nbsp;&middot;&nbsp; LOG OUT</span>
     </div>
-    <div class="hex" id="hex"></div>
-    <div class="hud-bot">
-      <div><span class="eq"><i></i><i></i><i></i></span><span id="step">[ 01 / 04 ] KHỞI ĐỘNG</span></div>
-      <div id="msg">Đang khởi động</div>
-    </div>
-    <div class="track"><i id="track-fill"></i></div>
   </div>
 
-  <div class="scan" id="scan"></div>
-  <div class="sheen" id="sheen"></div>
-  <div class="curtain" id="curtain"></div>
-  <div class="dim" id="dim"></div>
+  <div class="beat beat-load" id="bLoad">
+    <div class="load-wrap">
+      <h1 class="link-word" id="linkWord" aria-label="LINK START"></h1>
+      <div class="load-bar"><i class="load-fill" id="loadFill"></i><b class="load-ticks"></b></div>
+      <div class="load-status" id="loadMsg">SYNCING</div>
+    </div>
+  </div>
+
+  <div class="corners" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+  <button class="skip" id="skip" type="button">SKIP</button>
 </div>
 
+<section class="battle" id="battle" aria-hidden="true" hidden>
+  <video id="v0" muted playsinline preload="none"></video>
+  <video id="v1" muted playsinline preload="none"></video>
+</section>
+
+<div class="flash" id="flash" aria-hidden="true"></div>
+
 <script>
-(function(){
+(function () {
   'use strict';
-  function $(id){ return document.getElementById(id); }
+  var $ = function (id) { return document.getElementById(id); };
+  var api = window.mcodeAppearance || null;
+  var body = document.body;
 
-  /* UI scale theo viewport: base 1920x1080 -> 4K se phong to giong doi ti le.
-     Video khong bieng scale (van native 4K). */
-  var BASE_W = 1920, BASE_H = 1080, MAX_UI = 2;
-  var PIX_W = Math.round((window.innerWidth || 1920) * (window.devicePixelRatio || 1));
-  var USE_4K = PIX_W >= 2800;
-  function applyUIScale(){
-    var s = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
-    s = Math.max(1, Math.min(s, MAX_UI));
-    document.documentElement.style.setProperty('--ui', s.toFixed(4));
+  var ui = {
+    stage: $('stage'), art: $('art'), artvid: $('artvid'), battle: $('battle'),
+    flash: $('flash'), skip: $('skip'),
+    bLogin: $('bLogin'), bLoad: $('bLoad'),
+    typed: $('typed'), btn: $('loginBtn'),
+    fill: $('loadFill'), msg: $('loadMsg'),
+    vids: [document.getElementById('v0'), document.getElementById('v1')]
+  };
+
+  /* ---------- THOI LUONG (phai khop voi AGENTS.md) ---------- */
+  var T = {
+    reduced: 900,
+    load: 2000,
+    waitEnter: 12000,
+    dismiss: 470
+  };
+  var CLIP_MS = [1680, 2320, 1800];
+
+  var S = {
+    abort: false, finished: false, dismissed: false, skipping: false,
+    mode: 'full', flashes: true, quality: 'auto', reduced: false,
+    ready: false, hostStage: 'starting', t0: 0, flashOn: false, connectStop: null
+  };
+
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  /* ---------- CHU "LINK START" ---------- */
+  (function linkWord() {
+    var w = $('linkWord');
+    'LINK START'.split('').forEach(function (ch, i) {
+      var s = document.createElement('span');
+      if (ch === ' ') { s.className = 'sp'; s.innerHTML = '&nbsp;'; }
+      else { s.textContent = ch; }
+      s.style.setProperty('--d', (i * 55) + 'ms');
+      w.appendChild(s);
+    });
+  })();
+
+  /* ---------- NHIP ---------- */
+  var BEATS = ['bLogin', 'bLoad'];
+  function showBeat(key) {
+    for (var i = 0; i < BEATS.length; i++) ui[BEATS[i]].classList.toggle('on', BEATS[i] === key);
   }
-  applyUIScale();
-  window.addEventListener('resize', applyUIScale);
 
-  var MIN_LOGIN = 1500;
-  /* moi moc chuyen tiep dung voi thoi luong transition tuong ung trong CSS,
-     de khong co hien tuong "cau" giua cac buoc */
-  var T = { flash:450, hold:1250, cutOut:140, cutIn:200, fade:420, dim:400, out:520 };
-  /* Chon nguon video theo do phan gia hien thi that + tuy chon cua nguoi dung.
-     4K khi man >= 2800px effective (3840x2160 native), nguoc lai dung ban 1080p
-     de giu RAM nhe tren man nho. Che do "smooth" luon dung ban 1080p. */
-  var quality = 'auto';
-  var CLIPS = [];
-  function buildClips(){
-    var suf = (USE_4K && quality !== 'smooth') ? '-4k' : '-1080p';
+  /* ---------- GHI TEN NGUOI CHOI ---------- */
+  function typeName() {
+    var text = 'KIRITO', i = 0;
+    return new Promise(function (res) {
+      var t = setInterval(function () {
+        i++;
+        ui.typed.textContent = text.slice(0, i);
+        if (i >= text.length) { clearInterval(t); res(); }
+      }, 82);
+    });
+  }
+
+  /* ---------- CHO NGUOI CHOI BAM ENTER ---------- */
+  function waitForStart() {
+    return new Promise(function (res) {
+      var done = false;
+      function finish(why) {
+        if (done) return;
+        done = true;
+        window.removeEventListener('keydown', onKey);
+        ui.btn.removeEventListener('click', onClick);
+        clearTimeout(fallback);
+        if (window.console) console.info('[sao-theme] bat dau (' + why + ')');
+        res();
+      }
+      function onKey(e) {
+        if (e.key === 'Enter' || e.key === 'NumpadEnter') { e.preventDefault(); finish('enter'); }
+      }
+      function onClick(e) { e.preventDefault(); finish('click'); }
+      var fallback = setTimeout(function () { finish('timeout'); }, T.waitEnter);
+      window.addEventListener('keydown', onKey);
+      ui.btn.addEventListener('click', onClick);
+    });
+  }
+
+  /* ---------- MAN LOADING 2S ---------- */
+  function runLoad() {
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      var stages = [
+        { at: 0.00, msg: 'SYNCING' },
+        { at: 0.45, msg: 'ESTABLISHING LINK' },
+        { at: 0.85, msg: 'READY' }
+      ];
+      function frame(now) {
+        var p = Math.min(1, (now - t0) / T.load);
+        var e = 1 - Math.pow(1 - p, 2);
+        ui.fill.style.width = (e * 100).toFixed(1) + '%';
+        var msg = stages[0].msg;
+        for (var i = 0; i < stages.length; i++) if (p >= stages[i].at) msg = stages[i].msg;
+        if (ui.msg.textContent !== msg) ui.msg.textContent = msg;
+        if (p < 1) requestAnimationFrame(frame);
+        else res();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ---------- FLASH ---------- */
+  function flashOn() {
+    if (S.flashOn || S.reduced) return;
+    S.flashOn = true;
+    ui.flash.classList.add('on');
+  }
+  function flashOff() {
+    S.flashOn = false;
+    ui.flash.classList.remove('on');
+  }
+
+  function dismissNow() {
+    if (S.dismissed) return;
+    S.dismissed = true;
+    try { if (api && api.dismiss) api.dismiss(); } catch (e) {}
+    if (window.console) console.info('[sao-theme] dismiss');
+  }
+
+  function stopLive() { if (S.connectStop) { S.connectStop(); S.connectStop = null; } }
+
+  /* ---------- VAO THANG BANG LAM VIEC (khong ve den) ---------- */
+  function closeOut() {
+    if (S.finished) return;
+    S.finished = true;
+    S.abort = true;
+    S.flashOn = false;
+    ui.flash.classList.remove('on');
+    stopLive();
+    dismissNow();
+  }
+
+  function skipNow() {
+    if (S.finished || S.skipping) return;
+    S.skipping = true;
+    closeOut();
+  }
+  ui.skip.addEventListener('click', skipNow);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') skipNow(); });
+
+  /* ---------- VIDEO ---------- */
+  function buildClips() {
+    var dpr = window.devicePixelRatio || 1;
+    var pixW = Math.round((window.innerWidth || 1920) * dpr);
+    var use4k = pixW >= 2800 && S.quality !== 'smooth';
+    var suf = use4k ? '-4k' : '-1080p';
     return [
-      { src:'g1' + suf + '.mp4', poster:'g1.jpg', ms:6370 },
-      { src:'g2' + suf + '.mp4', poster:'g2.jpg', ms:1100 },
-      { src:'g3' + suf + '.mp4', poster:'g3.jpg', ms:1960 }
+      { src: 'scene-1' + suf + '.mp4', poster: 'scene-1.jpg', ms: CLIP_MS[0] },
+      { src: 'scene-2' + suf + '.mp4', poster: 'scene-2.jpg', ms: CLIP_MS[1] },
+      { src: 'scene-3' + suf + '.mp4', poster: 'scene-3.jpg', ms: CLIP_MS[2] }
     ];
   }
-  var STEPS = ['[ 01 / 04 ] KHỞI ĐỘNG', '[ 02 / 04 ] LINK START', '[ 03 / 04 ] CHIẾN ĐẤU', '[ 04 / 04 ] BÀN GIAO'];
-  var MSG = {
-    'starting':'Đang khởi động',
-    'runtime-ready':'Nạp runtime',
-    'interface-rendered':'Dựng giao diện',
-    'ready':'Sẵn sàng'
-  };
-  var HEX = '0123456789ABCDEF';
-  var runId = 0;
-  var hexTimer = null;
-  var clockTimer = null;
-  var ready = false;
-  var flashes = true;
-  var reducedFlag = false;
 
-  function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
-
-  function stagger(el, step){
-    var text = el.textContent;
-    el.textContent = '';
-    for (var i = 0; i < text.length; i++){
-      var s = document.createElement('span');
-      s.className = text.charAt(i) === ' ' ? 'sp' : 'ch';
-      s.textContent = text.charAt(i);
-      s.style.animationDelay = (i * step) + 'ms';
-      el.appendChild(s);
-    }
-  }
-
-  function hexLine(){
-    var s = '';
-    for (var i = 0; i < 8; i++) s += HEX.charAt(Math.floor(Math.random() * 16));
-    return s;
-  }
-
-  function startHex(){
-    stopHex();
-    var el = $('hex');
-    function fill(){
-      var lines = [];
-      for (var i = 0; i < 12; i++) lines.push(hexLine());
-      el.textContent = lines.join(String.fromCharCode(10));
-    }
-    fill();
-    hexTimer = setInterval(fill, 220);
-  }
-  function stopHex(){ if (hexTimer){ clearInterval(hexTimer); hexTimer = null; } }
-
-  function startClock(){
-    stopClock();
-    var t0 = Date.now();
-    function tick(){
-      var s = Math.floor((Date.now() - t0) / 1000);
-      var mm = String(Math.floor(s / 60)).padStart(2, '0');
-      var ss = String(s % 60).padStart(2, '0');
-      $('clock').textContent = 'T+ ' + mm + ':' + ss;
-    }
-    tick();
-    clockTimer = setInterval(tick, 500);
-  }
-  function stopClock(){ if (clockTimer){ clearInterval(clockTimer); clockTimer = null; } }
-
-  function setProgress(name, value){
-    var v = Math.max(0, Math.min(1, value || 0));
-    $('arc').setAttribute('stroke-dashoffset', String(1 - v));
-    $('track-fill').style.width = (v * 100).toFixed(1) + '%';
-    $('msg').textContent = reducedFlag ? 'CHẾ ĐỘ GIẢM CHUYỂN ĐỘNG' : (MSG[name] || MSG.starting);
-  }
-  function setStep(i){ $('step').textContent = STEPS[i]; }
-
-  function replay(id){
-    var el = $(id);
-    el.classList.remove('on');
-    void el.getBoundingClientRect();
-    el.classList.add('on');
-  }
-
-  /* ---- video: nap lazy, toi da 2 giai ma song song ----
-     Video giu nguyen 3840x2160 (native 4K), khong dung --ui de scale,
-     de khung hinh luon lay 1:1 voi man hinh 4K. */
-  function clipEl(i){ return $('v' + i); }
-
-  function loadClip(i){
-    var v = clipEl(i);
-    if (v.getAttribute('src')) return v;
-    /* dat preload truoc src: gan src truoc se lam trinh chon tai chay lai,
-      co the gay "hop den" giua cac canh */
-    v.preload = 'auto';
-    v.poster = CLIPS[i].poster;
-    v.src = CLIPS[i].src;
-    return v;
-  }
-
-  function releaseClip(i){
-    var v = clipEl(i);
-    if (!v.getAttribute('src')) return;
-    v._mcodeReleasing = true;
+  function cancelRelease(v) { if (v._relTimer) { clearTimeout(v._relTimer); v._relTimer = 0; } }
+  function releaseClip(v) {
+    cancelRelease(v);
     try { v.pause(); } catch (e) {}
-    v.removeAttribute('src');
-    v.removeAttribute('poster');
+    v.removeAttribute('src'); v.removeAttribute('poster');
     try { v.load(); } catch (e) {}
-    v._mcodeReleasing = false;
   }
-
-  /* Giai phong decoder khi he thong rong tranh: v.load() la thao tac
-     nang, neu chay dung luc cat canh se gay "cau" ngay tai diem chuyen tiep. */
-  function scheduleRelease(i){
-    setTimeout(function(){ releaseClip(i); }, 250);
+  function scheduleRelease(v) {
+    cancelRelease(v);
+    v._relTimer = setTimeout(function () {
+      v._relTimer = 0;
+      try { v.pause(); } catch (e) {}
+      v.removeAttribute('src'); v.removeAttribute('poster');
+      try { v.load(); } catch (e) {}
+    }, 420);
   }
-
-  function showStill(idx){
-    var img = document.createElement('img');
-    img.className = 'vstill';
-    img.alt = '';
-    img.src = CLIPS[idx].poster;
-    $('fight').insertBefore(img, $('pflash'));
+  function loadClip(v, idx, clips) {
+    cancelRelease(v);
+    v.preload = 'auto';
+    v.poster = clips[idx].poster;
+    v.src = clips[idx].src;
+    try { v.load(); } catch (e) {}
   }
-
-  function setupClips(){
-    for (var i = 0; i < CLIPS.length; i++){
-      (function(idx){
-        var v = clipEl(idx);
-        v.muted = true;
-        v.playsInline = true;
-        v.loop = false;
-        v.preload = 'none';
-        /* neu app khong phai video qua protocol cua app -> fallback anh tinh */
-        v.addEventListener('error', function(ev){
-          var el = ev.currentTarget;
-          if (el._mcodeReleasing) return;
-          var n = Number(String(el.id).replace('v',''));
-          if (CLIPS[n] && !el._mcodeStill) { el._mcodeStill = true; showStill(n); }
-        });
-      })(i);
-    }
-    /* san clip dau tien trong luc cho runtime san sang */
-    loadClip(0);
-  }
-
-  /* Cho video co khung hinh that truoc khi hien: readyState >= 3.
-     Video chi duoc fade vao khi da co frame nen khong con "hop den"
-     o giua cac canh. */
-  function whenFrameReady(v){
-    return new Promise(function(res){
+  function whenFrameReady(v) {
+    return new Promise(function (res) {
       if (v.readyState >= 3) { res(true); return; }
-      var done = false;
-      function fin(ok){ if (!done){ done = true; res(ok); } }
-      v.addEventListener('canplay', function(){ fin(true); }, { once: true });
-      v.addEventListener('loadeddata', function(){ fin(v.readyState >= 2); }, { once: true });
-      v.addEventListener('error', function(){ fin(false); }, { once: true });
-      setTimeout(function(){ fin(v.readyState >= 2); }, 2500);
+      var done = false, timer = 0;
+      function fin(ok) {
+        if (done) return; done = true; clearTimeout(timer);
+        v.removeEventListener('canplay', onCanPlay);
+        v.removeEventListener('error', onError);
+        res(ok);
+      }
+      function onCanPlay() { fin(v.readyState >= 3); }
+      function onError() { fin(false); }
+      v.addEventListener('canplay', onCanPlay);
+      v.addEventListener('error', onError);
+      timer = setTimeout(function () { fin(v.readyState >= 3); }, 2600);
     });
   }
-
-  /* Cho clip chay toi het; do dai file lam fallback neu 'ended' khong den. */
-  function waitClipEnd(v, ms){
-    return new Promise(function(res){
-      var done = false;
-      function fin(){ if (!done){ done = true; v.removeEventListener('ended', fin); res(); } }
-      v.addEventListener('ended', fin);
-      setTimeout(fin, ms + 2000);
-    });
-  }
-
-  function playClip(v){
+  function playClip(v) {
     try { if (v.currentTime > 0.05) v.currentTime = 0; } catch (e) {}
     var p = v.play();
-    if (p && p.catch) p.catch(function(err){ if (window.console) console.warn('[sao-boot] play failed', err); });
+    if (p && p.catch) p.catch(function (err) { if (window.console) console.warn('[sao-theme] play failed', err); });
     return p;
   }
-
-  function clipMs(v, fallback){
-    if (v && v.duration && isFinite(v.duration) && v.duration > 0) return Math.round(v.duration * 1000);
-    return fallback;
+  function waitSceneEnd(v, durSec) {
+    return new Promise(function (res) {
+      var done = false, timer = 0, lead = 0, watch = 0;
+      function cleanup() {
+        v.removeEventListener('ended', onEnded);
+        v.removeEventListener('error', onError);
+        clearTimeout(timer); clearTimeout(lead); clearInterval(watch);
+      }
+      function fin(r) { if (done) return; done = true; cleanup(); res(r); }
+      function onEnded() { fin('ended'); }
+      function onError() { fin('error'); }
+      v.addEventListener('ended', onEnded);
+      v.addEventListener('error', onError);
+      var ms = Math.round(durSec * 1000);
+      lead = setTimeout(function () { if (!done) flashOn(); }, Math.max(100, ms - 95));
+      timer = setTimeout(function () { fin('ended'); }, ms + 2200);
+      watch = setInterval(function () { if (S.abort) fin('aborted'); }, 100);
+    });
   }
 
-  async function fight(run){
-    $('stage').classList.add('fighting');
-    $('fight').classList.add('on');
-    $('fight').classList.add('cut');
-    for (var i = 0; i < CLIPS.length; i++){
-      if (run !== runId) return;
-      var v = loadClip(i);
-      /* canh moi chi duoc bat len khi video da co khung hinh that */
+  async function fight(clips) {
+    var pool = ui.vids;
+    ui.battle.hidden = false;
+    for (var i = 0; i < clips.length; i++) {
+      if (S.abort) return;
+      var v = pool[i % 2];
+      var nv = pool[(i + 1) % 2];
+      if (!v.getAttribute('src')) loadClip(v, i, clips);
       var ok = await whenFrameReady(v);
-      if (run !== runId) return;
+      if (S.abort) return;
+      if (!ok) {
+        if (window.console) console.info('[sao-theme] bo canh ' + (i + 1) + ': khong co frame');
+        flashOn(); await sleep(90);
+        if (S.abort) return;
+        releaseClip(v); continue;
+      }
       playClip(v);
       v.classList.add('on');
-      if (flashes) replay('pflash');
-      if (window.console) console.info('[sao-boot] canh ' + (i+1) + ' len man, co frame: ' + ok);
-      /* nap san canh ke tiep de khong dut hinh */
-      if (CLIPS[i+1]) loadClip(i+1);
-      await waitClipEnd(v, clipMs(v, CLIPS[i].ms));
-      if (run !== runId) return;
-      var next = CLIPS[i+1];
-      if (next){
-        var nv = loadClip(i+1);
-        /* canh sau phai san frame truoc, neu khong se co mot nhip trong
-           (video chua co frame -> man den roi moi bung hinh) */
-        await whenFrameReady(nv);
-        if (run !== runId) return;
-        /* cat qua nen den thay vi crossfade: chi mot lop video 4K duoc
-           composite, GPU khong phai blend hai video 4K cung luc */
-        v.classList.remove('on');
-        await sleep(T.cutOut);
-        if (run !== runId) return;
-        playClip(nv);
-        nv.classList.add('on');
-        if (flashes) replay('pflash');
-        await sleep(T.cutIn);
-      } else {
-        v.classList.remove('on');
-        await sleep(T.cutOut);
-      }
-      if (run !== runId) return;
-      /* giai phong bo giai ma cua canh vua xong, khong chay ngay giua
-         luc dang cat canh */
-      scheduleRelease(i);
+      flashOff();
+      if (window.console) console.info('[sao-theme] canh ' + (i + 1) + ' len man');
+      if (i + 1 < clips.length) loadClip(nv, i + 1, clips);
+      var dur = (v.duration && isFinite(v.duration) && v.duration > 0) ? v.duration : clips[i].ms / 1000;
+      await waitSceneEnd(v, dur);
+      if (S.abort) return;
+      if (!S.flashOn) { flashOn(); await sleep(85); } else { await sleep(35); }
+      if (S.abort) return;
+      v.classList.remove('on');
+      scheduleRelease(v);
     }
+    if (S.abort) return;
+    if (!S.flashOn) { flashOn(); await sleep(85); } else { await sleep(60); }
+    if (S.abort) return;
+    ui.battle.hidden = true;
+    await sleep(90);
+    if (S.abort) return;
+    flashOff();
   }
 
-  /* Ban giao: cat noi dung -> mo den -> mo dan sang giao dien MiniMax Code.
-     Cac buoc noi tiep nhau va dung dung thoi luong transition trong CSS. */
-  async function handover(run, api){
-    $('fight').classList.add('fade');
-    $('hud').classList.add('off');
-    await sleep(T.fade);
-    if (run !== runId) return;
-    $('dim').classList.add('on');
-    await sleep(T.dim);
-    if (run !== runId) return;
-    $('stage').classList.add('out');
-    await sleep(T.out);
-    if (run !== runId) return;
-    if (api && api.dismiss){ try { api.dismiss(); } catch (e) {} }
+  async function waitReady() {
+    if (S.ready) return;
+    while (!S.ready && !S.abort) {
+      if (performance.now() - S.t0 > 25000) break;
+      await sleep(60);
+    }
+    if (!S.ready && window.console) console.info('[sao-theme] cho giao dien qua lau, tiep tuc');
   }
 
-  async function boot(){
-    var run = ++runId;
-    var api = window.mcodeAppearance || null;
-    var t0 = Date.now();
-    setProgress('starting', 0);
-    setStep(0);
-    startHex();
-    startClock();
+  async function run() {
+    S.t0 = performance.now();
 
-    var mode = 'full';
-    var reduced = false;
-    if (api && api.getSettings){
+    var mode = 'full', flashes = true, quality = 'auto', motion = 'system';
+    if (api && api.getSettings) {
       try {
-        var s = await api.getSettings();
-        if (s){
-          if (s.mode) mode = s.mode;
-          if (s.flashes !== undefined) flashes = !!s.flashes;
-          if (s.quality) quality = s.quality;
+        var st = await api.getSettings();
+        if (st) {
+          if (st.mode) mode = st.mode;
+          if (st.flashes !== undefined) flashes = !!st.flashes;
+          if (st.quality) quality = st.quality;
+          if (st.motion) motion = st.motion;
         }
       } catch (e) {}
     }
-    if (api && api.getAppearance){
-      try { var a = await api.getAppearance(); reduced = !!(a && a.reducedMotion); } catch (e) {}
-    } else if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      reduced = true;
+    var sysReduced = false;
+    if (api && api.getAppearance) {
+      try { var ap = await api.getAppearance(); sysReduced = !!(ap && ap.reducedMotion); } catch (e) {}
+    } else if (window.matchMedia) {
+      try { sysReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     }
-    if (run !== runId) return;
-    if (reduced) flashes = false;
-    reducedFlag = reduced;
-    document.documentElement.classList.toggle('reduced', reduced);
-    CLIPS = buildClips();
-    setupClips();
+    var reduced = (motion === 'reduced') ? true : (motion === 'system' ? sysReduced : false);
 
-    if (api && api.onProgress) api.onProgress(function(p){ if (run === runId && p) setProgress(p.stage, p.value); });
-    if (api && api.onReady) api.onReady(function(){ ready = true; });
+    S.mode = mode; S.quality = quality; S.reduced = reduced;
+    /* chớp sáng tắt khi hệ thống báo giảm chuyển động (quy tắc đã đo) */
+    S.flashes = flashes && !sysReduced;
+    if (window.console) console.info('[sao-theme] mode=' + mode + ' motion=' + motion + ' sysReduced=' + sysReduced + ' reduced=' + reduced + ' flashes=' + S.flashes + ' quality=' + quality);
+    body.classList.toggle('reduced', reduced);
+    ui.flash.classList.toggle('dark', !S.flashes);
 
-    if (mode === 'off'){
-      $('stage').classList.add('out');
-      await sleep(T.out);
-      if (api && api.dismiss){ try { api.dismiss(); } catch (e) {} }
+    if (api && api.onProgress) {
+      try { api.onProgress(function (p) { if (p && !S.abort && p.stage) S.hostStage = p.stage; }); } catch (e) {}
+    }
+    if (api && api.onReady) {
+      try { api.onReady(function () { S.ready = true; }); } catch (e) {}
+    } else {
+      setTimeout(function () { S.ready = true; }, 800);
+    }
+
+    if (mode === 'off') {
+      stopLive();
+      S.finished = true; S.abort = true; dismissNow();
       return;
     }
 
-    if (!api){
-      await sleep(2000);
-      ready = true;
-    } else {
-      var waited = 0;
-      while (!ready && run === runId && waited < 25000){ await sleep(50); waited += 50; }
+    /* anh nen man dang nhap: clip rieng, KHONG dung anh wallpaper */
+    try {
+      ui.artvid.src = 'login.mp4';
+      ui.artvid.load();
+      var hp = ui.artvid.play();
+      if (hp && hp.catch) hp.catch(function () {});
+    } catch (e) {}
+
+    var clips = null;
+    if (mode === 'full') {
+      clips = buildClips();
+      loadClip(ui.vids[0], 0, clips);
     }
-    if (run !== runId) return;
 
-    var held = Date.now() - t0;
-    if (held < MIN_LOGIN) await sleep(MIN_LOGIN - held);
-    if (run !== runId) return;
+    ui.art.classList.add('on');
+    showBeat('bLogin');
 
-    setProgress('ready', 1);
-    setStep(1);
-    $('s-login').classList.add('lit');
-    if (flashes) flash();
-    await sleep(T.flash + T.hold);
-    if (run !== runId) return;
+    if (reduced) {
+      ui.typed.textContent = 'KIRITO';
+      await sleep(T.reduced);
+      if (S.abort) return;
+      closeOut();
+      return;
+    }
 
-    if (!api || mode === 'short'){ await handover(run, api); return; }
+    typeName().then(function () { ui.btn.classList.add('on'); });
 
-    setStep(2);
-    $('s-login').classList.remove('on');
-    await fight(run);
-    if (run !== runId) return;
+    /* CHO NGUOI CHOI BAM ENTER (hoac click LOG IN) */
+    await waitForStart();
+    if (S.abort) return;
 
-    setStep(3);
-    await handover(run, api);
+    showBeat('bLoad');
+    await runLoad();
+    if (S.abort) return;
+
+    await waitReady();
+    if (S.abort) return;
+
+    if (mode === 'short') {
+      closeOut();
+      return;
+    }
+
+    flashOn();
+    await sleep(95);
+    if (S.abort) return;
+    ui.stage.hidden = true;
+    await fight(clips);
+    if (S.abort) return;
+    closeOut();
   }
 
-  function flash(){ replay('curtain'); replay('scan'); replay('sheen'); }
-
-  stagger($('title'), 45);
-  stagger($('sub'), 14);
-  boot();
+  run().catch(function (e) {
+    if (window.console) console.error('[sao-theme] boot error', e);
+    S.abort = true; S.finished = true; stopLive();
+    dismissNow();
+  });
 })();
 </script>
 </body>

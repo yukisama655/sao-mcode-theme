@@ -1,46 +1,116 @@
-# AGENTS.md — SAO Mcode Theme
+# AGENTS.md — SAO Theme (MiniMax Code)
 
-Plugin **appearance** cho MiniMax Code: theme tối kiểu SAO + màn khởi động
-(LINK START → 3 cảnh chiến → bàn giao sang giao diện app).
+Plugin appearance cho MiniMax Code: theme tối + nền động + màn khởi động kiểu **game client SAO**
+(màn đăng nhập → LINK START → 3 cảnh chiến 4K → tối hẳn rồi mở bàn làm việc).
+Plugin name: `sao-theme`, version ở `.minimax-plugin/plugin.json`.
 
 ## Cấu trúc
 
 | Đường dẫn | Vai trò |
 |---|---|
-| `.minimax-plugin/plugin.json` | metadata plugin (version ở đây) |
-| `appearance/appearance.json` | theme, wallpaper, trang `pages`, và settings `mode` / `flashes` / `quality` |
-| `pages/boot/index.html` | toàn bộ màn khởi động: HTML + CSS + JS inline, không phụ thuộc ngoài |
-| `pages/boot/g{1,2,3}-{4k,1080p}.mp4` | 3 clip chiến đấu |
-| `pages/boot/*.jpg`, `wallpapers/` | poster + ảnh nền tĩnh 4K |
+| `.minimax-plugin/plugin.json` | manifest (name `sao-theme`; version ở đây) |
+| `appearance/appearance.json` | theme `sao-deep-dive` (dark-only), **3 wallpaper** (`kirito-asuna-4k` = ảnh tĩnh 4K, `kirito-asuna-motion` = WebP động, `kirito-asuna-hill` = video + poster), page boot, settings `mode` / `flashes` / `quality` / `motion` |
+| `pages/boot/index.html` | màn khởi động: HTML+CSS+JS inline; nói với app qua `window.mcodeAppearance` |
+| `pages/boot/login.mp4`, `login.jpg` | art **màn đăng nhập** (cảnh kiếm chéo hoàng hôn, crop bỏ Alice; 1140×1080, 2,72 MB) |
+| `pages/boot/scene-{1,2,3}-4k.mp4`, `-1080p.mp4` | 3 cảnh chiến (H.264, 30fps, không audio) |
+| `pages/boot/scene-{1,2,3}.jpg` | poster 1920×1080 |
+| `wallpapers/kirito-asuna-4k.jpg` | **nền mặc định**: ảnh tĩnh 3840×2160 (đồng hoa hoàng hôn, nâng nét Real-ESRGAN, 1,3 MB) |
+| `wallpapers/kirito-asuna-motion.webp` | nền dạng **ảnh động WebP** 1920×1080@12fps, 131 frame, lặp vô hạn (7,25 MB) |
+| `wallpapers/kirito-asuna-scene.mp4`, `kirito-asuna-poster.jpg` | nền dạng **video** 1920×1080@60fps (11s lặp) + poster frame đầu |
+| `install.ps1` | copy plugin sang `%USERPROFILE%\.minimax\plugins\sao-theme`, backup bản cũ, **xoá nội dung cũ trước khi copy** (tránh file rác) |
+| `scripts/set-wallpaper.ps1` | đổi nền đang dùng theo id (`-ItemId kirito-asuna-4k` / `kirito-asuna-motion` / `kirito-asuna-hill`); `-List` in danh sách. **Giữ nguyên cách cài nền video.** |
+| `demo/index.html` | bản demo HTML 3 giai đoạn đã được duyệt (không cài vào app) |
+| `_sources/` | media gốc (không cài, đã ignore) |
 
 ## Lệnh verify
 
-Không có test tự động. Thứ tự kiểm tra:
+Không có test tự động. Thứ tự:
 
-1. `node --check` trên phần `<script>` của `pages/boot/index.html` (file tạm, xoá sau).
-2. `Get-Content -Raw appearance/appearance.json | ConvertFrom-Json` — file này **phải** là JSON hợp lệ.
-3. `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` — copy sang
-   `%USERPROFILE%\.minimax\plugins\sao-boot`, tự backup bản cũ.
-4. **Restart MiniMax Code**, xem màn khởi động.
+1. Trích `<script>` của `pages/boot/index.html` rồi `node --check`.
+2. Parse JSON: `appearance/appearance.json`, `.minimax-plugin/plugin.json` (không BOM, không comment).
+3. `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` — copy sang `sao-theme`, backup bản cũ.
+4. Mở thẳng `pages/boot/index.html` trong Edge (không có `mcodeAppearance` thì dùng nhánh fallback) hoặc mock `window.mcodeAppearance` qua CDP: đo `getSettings → onProgress/onReady → dismiss`.
+5. Trong app: `plugin_list` phải thấy `sao-theme` local, enabled; cache `v2/appearance-cache/index.json` có page boot + theme. Chọn theme/nền/khởi động trong plugin settings (`minimax://plugin/details?name=sao-theme`), rồi **restart MiniMax Code**.
 
 ## Quy tắc đã đo được (đừng vô hiệu hoá)
 
-- **Thời lượng transition trong CSS và hằng `T` trong JS phải khớp nhau.**
-  `T = { flash, hold, cutOut, cutIn, fade, dim, out }` — mỗi giá trị là thời gian
-  chờ sau khi bật class tương ứng. Lệch là hiệu ứng bị cắt giữa chừng → cảm giác "khựng".
-- **Không re-encode clip bằng `fps=30`.** Đo thật: `g1-4k` tăng 10.99→13.72MB và
-  thời gian decode CPU tăng 4.1s→5.2s (vì nhân bản frame). File gốc đã tối ưu sẵn:
-  H.264 High, GOP bình thường (g1-4k: 3 keyframe/91 packet), decode **~10× nhanh hơn
-  thời gian thực** (g1-4k 0.66s cho 6.37s video) → media **không** phải nút thắt.
-- **Không ghép 3 clip bằng `concat -c copy`.** File gốc có DTS âm và timebase
-  `1/12800` → concat sinh DTS không đơn điệu, hình ảnh sai từ cảnh thứ 2.
-- **Chỉ fade video vào khi `readyState >= 3`** (đã có frame thật), nếu không sẽ
-  "hop den" đúng tại điểm chuyển cảnh.
-- **Chuyển cảnh dùng cắt qua nền đen + chớp sáng**, không crossfade: crossfade làm GPU
-  blend hai lớp video 4K cùng lúc.
-- Không thêm dependency, không tạo file build/dist; plugin là file tĩnh + `install.ps1`.
+- **Giới hạn gói local V1:** ≤ 16 MiB mỗi file, ≤ 64 MiB toàn bộ plugin cài, ≤ 1024 file.
+  Encode hiện tại (v2.4.0, 20 file / **56,19 MB**): 4K CRF 20 `-tune animation` (5,54 + 14,05 + **7,36** MB — cảnh 3 đã grade + tăng tốc),
+  1080p CRF 21 (2,32 + 5,46 + **2,96** MB), poster 1080p (~0,33 MB × 3), login 2,72 + poster 0,15 MB,
+  nền tĩnh 4K 1,3 MB, nền WebP động 7,25 MB, nền video 5,37 + poster 0,18 MB. CRF 17 cho scene-2 tới 28,4 MB (vượt 16 MB/file) —
+  đừng hạ CRF sâu; script tự nâng CRF đến mức ≤ 15,5 MB/file.
+- **Nền tĩnh là do APP, không phải lỗi plugin:** renderer chỉ phát `<video>` khi `reducedMotion === false`.
+  `reducedMotion` đọc từ `SPI_GETCLIENTAREAANIMATION` của Windows. Máy này đang **tắt animation** → app cố ý chỉ render poster.
+  **Cách vòng đã verify:** dùng wallpaper dạng `image` là **WebP động** — Edge render CSS background động kể cả khi
+  `prefers-reduced-motion: reduce` (đo bằng 2 screenshot SHA256 khác nhau). Mục `kirito-asuna-hill` (video) giữ lại làm
+  lựa chọn thứ hai cho máy bật animation. **Đừng xoá mục WebP.**
+- **Nền mặc định (v2.4.0) là ảnh tĩnh 4K:** `wallpapers/kirito-asuna-4k.jpg` (3840×2160) — nguồn Pinterest
+  `i.pinimg.com/originals/e2/5e/36/e25e3636b4f036c00b2fc22e2dcc262b.jpg` (1920×1080), nâng `realesrgan-x4plus-anime -s 4`
+  → 7680×4320 → Lanczos 3840×2160 + `unsharp=5:5:0.25`, `-q:v 2` → 1,3 MB.
+- **CÁCH CÀI NỀN VIDEO (đừng quên):** `scripts/set-wallpaper.ps1 -ItemId kirito-asuna-hill` (nền video) hoặc
+  `-ItemId kirito-asuna-motion` (WebP động). Script sửa `pluginAppearance.selections.wallpaper` trong config app,
+  tự backup và check id hợp lệ; `-List` in ra các id. **Nhớ:** nền `video` chỉ chạy khi app báo `reducedMotion=false`
+  (Windows bật animation) — máy này đang tắt nên chỉ thấy poster.
+- **Thời gian intro trong `pages/boot/index.html` (v2.4.0):** màn đăng nhập **chờ người dùng nhấn Enter** (gõ tay `KIRITO` mất ~0,41s)
+  → **LINK START + thanh loading 2000ms** → cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → `dismiss()`.
+  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 12000`) + mảng `CLIP_MS` đầu script;
+  **AGENTS.md và code phải khớp nhau** khi sửa.
+- **Bàn giao sang app (đổi 20/12 lần 2):** **đã bỏ hẳn veil đen** theo yêu cầu người dùng. Cảnh 3 kết thúc bằng chớp sáng trắng,
+  `battle.hidden = true`, chớp tắt (240ms) → `dismiss()` → bàn làm việc hiện thẳng. Không còn `.veil` trong DOM/CSS.
+  (Bản trước có veil đen 520→260→380→`dismiss()`→520 — đã bỏ, **đừng thêm lại**.)
+- **Màn đăng nhập kiểu game client (20/12):** panel bên trái (tag `AINCRAD · SEASON ONE`, wordmark `SWORD ART ONLINE`,
+  ô `PLAYER NAME` gõ tay `KIRITO`, nút `LOG IN`, footer `OPTION · LOG OUT`), art bên phải. Art là **file riêng**
+  `login.mp4` (cảnh kiếm chéo hoàng hôn) — **không dùng lại ảnh wallpaper**, nếu không người dùng thấy trùng hình.
+- **Crop art login:** source 1920×1080 có 3 nhân vật (Alice – Kirito – Asuna). Dùng `crop=1140:1080:748:0` để bỏ hẳn Alice
+  mà giữ vai + cả hai tay giơ kiếm chéo của Kirito. Mảng xanh ở vai trái Kirito là **tay trái cầm kiếm của chính Kirito**, không phải Alice.
+- **KHÔNG đưa chữ MINIMAX CODE vào nội dung hiển thị** của màn khởi động (người dùng yêu cầu 19/12 — nhìn quê mùa). Setup là SAO: nhân vật = Kirito × Asuna, tiêu đề = SWORD ART ONLINE / LINK START.
+- **Chỉ fade video vào khi `readyState >= 3`** (canplay). Nếu không sẽ "họp đen" giữa cảnh.
+- **Chỉ một lớp video hiện tại; cắt bằng chớp sáng** (`#flash`: trắng khi `flashes=true`, nền tối khi tắt) — không crossfade 2 video 4K. Hai thẻ video `v0/v1` luân phiên: preload cảnh kế vào thẻ rỗng, `cancelRelease` trước khi gán src mới, giải phóng decoder ~420ms sau khi cắt.
+- **Cảnh 3 bị mờ là do NGUỒN, không do encode:** clip gốc là GIF 500×280 **đã motion blur sẵn** (đã thử cả 5 biến thể tumblr — tất cả 500×280, không có bản cao hơn).
+  Cách xử lý đã chọn (19/12): grade `unsharp=7:7:0.75` + `eq=contrast=1.10:saturation=1.18:gamma=0.98` + `setpts=0.73*PTS` (2,6s → 1,9s) để vệt mờ thành speed-line.
+  Đo lapVar: bản 1-pass 273,5 → bản 2-pass 914,7 (cao nhất trong 3 cảnh) → cảnh 3 **không mờ hơn về cấu trúc**, chỉ nội dung nguồn mềm.
+- **Chớp trước khi hết cảnh ~95ms** (`waitSceneEnd` đặt timer `ms - 95`); khi `ended` mà chớp chưa bật thì bật và chờ ~85ms trước khi đổi cảnh.
+- **Chớp sáng tắt khi hệ thống báo giảm chuyển động** (`S.flashes = flashes && !sysReduced`, đo 20/12) — trên máy này `sysReduced=true` nên mặc định **không có chớp sáng**.
+- **Nhịp cảnh: mỗi cảnh phát đúng 1 lần** (người dùng chốt 19/12 — không lặp vòng; đừng bật lại `loop`).
+- **`body.reduced` tắt mọi animation/transition.** Khi `appearance.reducedMotion` (hoặc `prefers-reduced-motion` lúc mở standalone) bật: không chớp, không 3 cảnh, chỉ màn đăng nhập tĩnh 0,9s rồi fade + `dismiss()`. **Máy test có `SPI_GETCLIENTAREAANIMATION=0` (Windows tắt animation) → app luôn báo `reducedMotion=true`.** Vì vậy có setting `motion` (`system` / `full` / `reduced`): `full` ép hiện đủ 3 cảnh chiến dù hệ thống tắt animation. Đừng xoá setting này nếu chưa hỏi người dùng.
+- **`mode`:** `off` → `dismiss()` ngay; `short` → đăng nhập → Enter → LINK START rồi vào thẳng (không cảnh chiến);
+  `full` → đăng nhập → Enter → LINK START → cảnh 1 → 2 → 3 → chớp → ẩn battle → `dismiss()`.
+- **Màn đăng nhập chờ Enter:** `waitForStart()` nghe `keydown` Enter **và** click nút `LOG IN` (nút là `<button>` thật).
+  Có fallback **12s** (`T.waitEnter`) tự đi tiếp — vì boot webview có thể không nhận phím (host tự xử lý Esc).
+  **Đừng bỏ fallback**, nếu không app có thể kẹt ở màn đăng nhập.
+- **Chờ app `ready` tối đa 25s** sau LINK START trước khi sang cảnh chiến. `onProgress` **chỉ ghi stage vào biến nội bộ**, không hiện chữ — bỏ HUD giả theo yêu cầu 19/12.
+- **`Esc` và nút SKIP:** gọi `skipNow()` → `closeOut()` (tối → `dismiss()` → mở veil). Host cũng tự xử lý Esc.
+- **Theme chỉ có mode dark** → app khoá dark mode khi áp dụng (ghi rõ trong README).
+- Trang boot chạy trong sandbox: không mạng, không CDN; mọi tài nguyên dùng đường dẫn tương đối trong `pages/boot/`.
+- **Không tự áp dụng theme/nền/boot thay người dùng** — cài xong chỉ đưa link `minimax://plugin/details?name=sao-theme`.
+- **App không tự bật theme/nền.** State nằm ở `AppData\Roaming\MiniMax Agent\minimax-agent-config.json`:
+  `pluginAppearance.selections.wallpaper = {pluginKey, itemId}` và `config.appearance.themePackId`.
+  `themePackId` của theme plugin = `plugin:` + sha256(`theme\0<pluginKey>\0<itemId>`) cắt 32 hex
+  (sao-theme@local/sao-deep-dive → `plugin:0fc70dfa3d004b7e0c1b75ef831ca086`).
+  Wallpaper chỉ hiện trong plugin settings, **không** có trong Settings → Appearance.
+  **Khi xoá/đổi tên plugin, phải trỏ `selections.wallpaper` sang plugin mới** — nếu không app rơi về wallpaper rỗng
+  và không hiện gì (đã xảy ra: `sao-boot@local`/`kirito-asuna` → phải là `sao-theme@local`/...).
+  **Đổi `itemId` wallpaper trong config là đủ** — lúc khởi động app tự dựng lại cache unit từ khai báo trong plugin
+  (`service.js` → `resolveWallpaper`), không cần xoá cache thủ công.
 
-## Ghi chú môi trường đã kiểm tra
+## Ghi chú môi trường / quy trình dựng media
 
-Máy test: Windows 11, màn 4K 144Hz (3840×2160, scale 175%), GPU Intel Iris Xe (iGPU).
-Decode 4K mềm vẫn nhanh hơn thời gian thực ~10× nên chỉ giảm tải decode khi cần.
+- Máy test: Windows 11, 4K 3840×2160 scale 175% (viewport CSS ~2194×1234, DPR 1.75 → `pixW=3840` → chọn bản 4K), Intel Iris Xe.
+- Nguồn: `_sources/gif-1.gif` (500×277, 24 frame), `_sources/pinA-38632509300800669.gif` (600×338, 58 frame),
+  `_sources/tumblr-3.gif` (500×281, 26 frame), `_sources/pinB-586945763982755001.jpg` (1200×675).
+- Crop watermark trước khi phóng: clip 1 cắt 12px trên, clip 3 cắt 18px trên, clip 2 giữ nguyên.
+- Phóng nét: Real-ESRGAN ncnn-vulkan (bản 20220424) **2 pass**: pass 1 `realesr-animevideov3 -s 4` (500px → 2000px),
+  pass 2 `-s 2` trên output pass 1 (→ 4000px / 4800px) rồi mới ffmpeg Lanczos → 3840×2160 + `unsharp=5:5:0.25`,
+  `fps=30`, `-tune animation`. Ảnh nền: `realesrgan-x4plus-anime -s 4` rồi `-s 2`.
+  **Một pass là KHÔNG đủ:** đo bằng biến thiên Laplacian trên crop 900×900 của cùng chuỗi khung hình (23-24 frame) —
+  bản 1 pass (Lanczos thuần) = **16,6**, bản 2 pass = **134,9** (CRF 24) / **141,4** (CRF 20): nét hơn ~8×.
+  Tốc độ pass 2 trên Iris Xe: ~8,6 s/frame (4000×2120), ~16 s/frame (4800×2704).
+  Công cụ tạm ở `_sources/build2/tools/realesrgan` (không nằm trong plugin).
+  Dựng lại: `_sources/build2/encode.ps1` (4K + 1080p + poster, tự nâng CRF nếu vượt 15,5 MB) và `_sources/build2/wall.ps1`.
+- **Wallpaper WebP động:** `ffmpeg -i wallpapers/kirito-asuna-scene.mp4 -vf 'fps=12,scale=1920:-2:flags=lanczos'
+  -c:v libwebp_anim -quality 46 -loop 0 -an wallpapers/kirito-asuna-motion.webp` → 131 frame, 7,25 MB.
+- Trang boot standalone: khi không có `mcodeAppearance` sẽ dùng mặc định `mode=full`, `quality=auto`, `ready` sau 800ms, không gọi được `dismiss` — chỉ để xem thử, không phải trạng thái chạy thật.
+- Lần đo **20/12 (v2.4.0)** trên Edge headless (1920×1080, mock `mcodeAppearance` {mode:full, flashes:true, quality:auto,
+  motion:full}, Enter giả lập lúc 1,5s): màn đăng nhập giữ nguyên chờ Enter → console `bat dau (enter)` → LINK START +
+  thanh loading 2s → cảnh 1/2/3 phát đủ → `dismiss()` khoảng **9,6s** tính từ lúc Enter. Console không có exception.
+  Ở DPR 2 (pixW 3840) chọn đúng `scene-*-4k.mp4`.

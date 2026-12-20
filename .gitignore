@@ -3,3 +3,12 @@ Thumbs.db
 *.tmp
 *.bak
 *.backup-*
+
+# _sources: giu NGUON GOC + script dung de dung lai.
+# Bo qua file trung gian (anh phong to 7680px, frame de encode) va binary tool.
+_sources/build2/out/
+_sources/build2/tools/
+_sources/build2/in*/
+_sources/build2/p*/
+_sources/build2/wall_p*/
+_sources/*-ai-upscaled.jpg

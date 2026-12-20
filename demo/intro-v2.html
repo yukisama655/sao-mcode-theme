@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAO Boot v2 — demo</title>
+<style>
+:root{
+  --bg:#05080E; --bg2:#070C16; --ink:#F2F6FB; --muted:#7E8DA2; --dim:#33404F;
+  --accent:#7FD0FF; --ok:#9BE7CF; --warn:#F2C94C;
+  --sans:"Inter",system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+  --pad:clamp(22px,2.4vw,44px);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+body.reduced *{animation:none!important;transition:none!important}
+
+/* ---------- nen ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.bg .base{position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 50% -10%, #0C1524 0%, #070C16 42%, #04070C 100%)}
+.bg .grid{position:absolute;inset:-2px;opacity:.30;
+  background-image:linear-gradient(rgba(127,208,255,.055) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(127,208,255,.055) 1px,transparent 1px);
+  background-size:96px 96px;
+  mask-image:radial-gradient(120% 80% at 50% 40%,#000 12%,transparent 72%);
+  -webkit-mask-image:radial-gradient(120% 80% at 50% 40%,#000 12%,transparent 72%)}
+.bg .glow{position:absolute;left:50%;top:50%;width:min(1200px,90vw);aspect-ratio:16/9;
+  transform:translate(-50%,-50%);opacity:0;transition:opacity .6s var(--ease);
+  background:radial-gradient(closest-side,rgba(127,208,255,.16),transparent 70%)}
+.bg .vignette{position:absolute;inset:0;background:radial-gradient(130% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.72) 100%)}
+.bg .stars{position:absolute;inset:0}
+.bg .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#CFE6FF;opacity:.5}
+
+/* ---------- khung HUD ---------- */
+.frame{position:fixed;inset:0;padding:var(--pad);display:flex;flex-direction:column;
+  opacity:0;transition:opacity .5s var(--ease)}
+.frame.on{opacity:1}
+.corner{position:absolute;width:clamp(28px,3.2vw,54px);height:clamp(28px,3.2vw,54px);
+  border:1px solid rgba(127,208,255,.42);opacity:.9}
+.corner.tl{top:var(--pad);left:var(--pad);border-right:0;border-bottom:0}
+.corner.tr{top:var(--pad);right:var(--pad);border-left:0;border-bottom:0}
+.corner.bl{bottom:var(--pad);left:var(--pad);border-right:0;border-top:0}
+.corner.br{bottom:var(--pad);right:var(--pad);border-left:0;border-top:0}
+.frame>*{position:relative;z-index:2}
+
+/* ---------- header ---------- */
+header.meta{display:flex;flex-direction:column;gap:6px}
+.brand{font:600 13px/1 var(--mono);letter-spacing:.34em;color:var(--ink)}
+.brand span{color:var(--accent)}
+.meta .sub,.meta .rev{font:400 11px/1 var(--mono);letter-spacing:.22em;color:var(--muted)}
+.meta .rev i{color:var(--dim);font-style:normal;margin:0 8px}
+#skip{position:absolute;top:var(--pad);right:calc(var(--pad) + clamp(28px,3.2vw,54px) + 18px);
+  background:transparent;border:1px solid rgba(127,208,255,.30);color:var(--muted);
+  font:500 10px/1 var(--mono);letter-spacing:.24em;padding:9px 14px;cursor:pointer;
+  transition:.25s var(--ease)}
+#skip:hover{color:var(--ink);border-color:var(--accent);background:rgba(127,208,255,.08)}
+#skip kbd{font:inherit;color:var(--dim);margin-left:8px}
+
+/* ---------- stage ---------- */
+.stage{flex:1;display:grid;place-items:center;position:relative}
+.phase{position:absolute;inset:0;display:grid;place-items:center;opacity:0;
+  pointer-events:none;text-align:center}
+.phase.on{opacity:1}
+
+/* 1 - wake */
+#p1 .wake{display:flex;flex-direction:column;align-items:center;gap:18px}
+.wake .mark{width:64px;height:64px;position:relative}
+.wake .mark::before,.wake .mark::after{content:"";position:absolute;inset:0;border:1px solid rgba(127,208,255,.55)}
+.wake .mark::after{inset:14px;border-color:rgba(127,208,255,.28)}
+.wake .mark b{position:absolute;inset:0;display:grid;place-items:center;font:500 12px/1 var(--mono);color:var(--accent);letter-spacing:.1em}
+.wake .lines{display:flex;flex-direction:column;gap:7px;font:400 12px/1.5 var(--mono);letter-spacing:.18em;color:var(--muted)}
+.wake .lines b{color:var(--ink);font-weight:500}
+.mono-ok{color:var(--ok)!important}
+
+/* 2 - LINK START */
+#p2 .word{display:flex;font-weight:200;letter-spacing:.16em;line-height:.94;
+  font-size:clamp(54px,8.4vw,158px);color:var(--ink)}
+#p2 .word span{display:inline-block;opacity:0;transform:translateY(.14em);
+  filter:blur(10px);transition:opacity .5s var(--ease),transform .5s var(--ease),filter .5s var(--ease)}
+#p2.on .word span{opacity:1;transform:none;filter:none}
+#p2 .rule{height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  margin:26px auto 0;width:min(760px,74vw);transform:scaleX(0);transform-origin:center;
+  transition:transform .8s var(--ease)}
+#p2.on .rule{transform:scaleX(1)}
+#p2 .cap{margin-top:16px;font:400 11px/1 var(--mono);letter-spacing:.3em;color:var(--muted)}
+#p2 .sweep{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 42%,rgba(180,230,255,.22) 50%,transparent 58%);
+  transform:translateX(-60%)}
+#p2.on .sweep{opacity:1;animation:sweep 1.25s var(--ease) .18s}
+@keyframes sweep{0%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+
+/* 3 - connect */
+#p3 .box{width:min(560px,80vw);display:flex;flex-direction:column;gap:22px;align-items:center}
+#p3 .pct{font:200 clamp(48px,6.4vw,104px)/1 var(--sans);letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+#p3 .pct small{font:500 11px/1 var(--mono);letter-spacing:.3em;color:var(--muted);margin-left:12px}
+#p3 .bar{width:100%;height:2px;background:rgba(127,208,255,.14);overflow:hidden}
+#p3 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#DFF3FF);
+  box-shadow:0 0 14px rgba(127,208,255,.65);transition:width .35s linear}
+#p3 .rows{width:100%;display:flex;flex-direction:column;gap:9px}
+#p3 .row{display:flex;justify-content:space-between;align-items:center;
+  font:400 11px/1 var(--mono);letter-spacing:.2em;color:var(--muted);
+  border-bottom:1px solid rgba(127,208,255,.10);padding-bottom:8px;opacity:0;transform:translateY(6px);
+  transition:opacity .4s var(--ease),transform .4s var(--ease)}
+#p3.on .row{opacity:1;transform:none}
+#p3 .row b{font-weight:500;color:var(--ok)}
+
+/* 4 - welcome */
+#p4 .card{position:relative;padding:34px 54px 30px;background:rgba(10,17,29,.55);
+  border:1px solid rgba(127,208,255,.20);backdrop-filter:blur(14px);
+  box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#p4 .card::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  transform:scaleX(0);transform-origin:center;transition:transform .9s var(--ease)}
+#p4.on .card::after{transform:scaleX(1)}
+#p4 .kicker{font:500 10px/1 var(--mono);letter-spacing:.42em;color:var(--accent)}
+#p4 .name{margin:16px 0 14px;font:200 clamp(34px,4.4vw,64px)/1 var(--sans);letter-spacing:.12em}
+#p4 .sub{font:400 11px/1 var(--mono);letter-spacing:.26em;color:var(--muted)}
+
+/* ---------- footer ---------- */
+footer.hud{display:flex;align-items:center;gap:22px;
+  font:400 11px/1 var(--mono);letter-spacing:.2em;color:var(--muted)}
+footer .steps{display:flex;gap:9px;align-items:center}
+footer .steps i{width:16px;height:2px;background:rgba(127,208,255,.18);transition:.35s var(--ease)}
+footer .steps i.on{background:var(--accent);box-shadow:0 0 10px rgba(127,208,255,.7)}
+footer .steps span{margin-left:8px;color:var(--dim)}
+footer .prog{flex:1;height:1px;background:rgba(127,208,255,.12);position:relative;max-width:520px}
+footer .prog i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(127,208,255,.35),var(--accent));
+  transition:width .3s linear}
+footer .op{color:var(--dim);margin-left:auto}
+
+/* ---------- battle ---------- */
+.battle{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:5}
+.battle.on{opacity:1}
+.battle video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;
+  transition:opacity .12s linear}
+.battle video.show{opacity:1}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;
+  transition:opacity .09s linear}
+.flash.on{opacity:1}
+
+/* ---------- transition sang man lam viec ---------- */
+.handoff{position:fixed;inset:0;z-index:8;display:grid;place-items:center;
+  background:radial-gradient(120% 90% at 50% 50%,rgba(5,8,14,.72),rgba(4,7,12,.94));
+  opacity:0;pointer-events:none;transition:opacity .28s var(--ease)}
+.handoff.on{opacity:1}
+.handoff .inner{display:flex;flex-direction:column;align-items:center;gap:16px}
+.handoff .brackets{position:relative;width:min(420px,52vw);aspect-ratio:16/7}
+.handoff .brackets span{position:absolute;width:44px;height:44px;border:1px solid rgba(127,208,255,.65);
+  transform:scale(.6);opacity:0;transition:transform .5s var(--ease),opacity .4s var(--ease)}
+.handoff.on .brackets span{transform:none;opacity:1}
+.handoff .brackets .a{top:0;left:0;border-right:0;border-bottom:0}
+.handoff .brackets .b{top:0;right:0;border-left:0;border-bottom:0}
+.handoff .brackets .c{bottom:0;left:0;border-right:0;border-top:0}
+.handoff .brackets .d{bottom:0;right:0;border-left:0;border-top:0}
+.handoff .ttl{font:500 12px/1 var(--mono);letter-spacing:.44em;color:var(--accent)}
+.handoff .note{font:400 11px/1 var(--mono);letter-spacing:.26em;color:var(--muted)}
+.sweepbar{position:fixed;left:0;right:0;height:2px;top:50%;z-index:10;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(223,243,255,.95),var(--accent),transparent);
+  transform:scaleX(0);opacity:0}
+.sweepbar.go{animation:sweepbar .62s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes sweepbar{
+  0%{transform:scaleX(0) translateY(-38vh);opacity:0}
+  22%{opacity:1}
+  60%{transform:scaleX(1) translateY(-38vh);opacity:1}
+  100%{transform:scaleX(1) translateY(38vh);opacity:0}
+}
+</style>
+</head>
+<body>
+<div class="bg">
+  <div class="base"></div><div class="grid"></div><div class="glow" id="glow"></div>
+  <div class="stars" id="stars"></div><div class="vignette"></div>
+</div>
+
+<div class="frame" id="frame">
+  <span class="corner tl"></span><span class="corner tr"></span>
+  <span class="corner bl"></span><span class="corner br"></span>
+
+  <header class="meta">
+    <div class="brand">MINIMAX<span>·</span>CODE</div>
+    <div class="sub">SYSTEM BOOT · FULL DIVE</div>
+    <div class="rev">REV 2.2.0 <i>·</i> SESSION <span id="clock">00:00</span></div>
+  </header>
+  <button id="skip">SKIP <kbd>ESC</kbd></button>
+
+  <main class="stage">
+    <section class="phase" id="p1">
+      <div class="wake">
+        <div class="mark"><b>MC</b></div>
+        <div class="lines">
+          <div>NEURAL LINK <b class="mono-ok">ONLINE</b></div>
+          <div>MEMORY CORE <b class="mono-ok">READY</b></div>
+          <div>STATUS <b>KHỞI TẠO HỆ THỐNG</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="phase" id="p2">
+      <div class="sweep"></div>
+      <div class="word" id="word"></div>
+      <div class="rule"></div>
+      <div class="cap">SESSION SYNC · MINIMAX CODE</div>
+    </section>
+
+    <section class="phase" id="p3">
+      <div class="box">
+        <div class="pct"><span id="pctv">00</span><small>LINK</small></div>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="rows">
+          <div class="row" style="transition-delay:.05s"><span>KẾT NỐI / LINK</span><b>OK</b></div>
+          <div class="row" style="transition-delay:.15s"><span>XÁC THỰC / AUTH</span><b>OK</b></div>
+          <div class="row" style="transition-delay:.25s"><span>ĐỒNG BỘ / SYNC</span><b id="syncv">00%</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="phase" id="p4">
+      <div class="card">
+        <div class="kicker">WELCOME TO</div>
+        <div class="name">MINIMAX CODE</div>
+        <div class="sub">CHÀO MỪNG OPERATOR · SESSION READY</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hud">
+    <div class="steps"><i class="on"></i><i></i><i></i><i></i><span id="stepname">KHỞI TẠO</span></div>
+    <div class="prog"><i id="hudprog"></i></div>
+    <div class="status" id="status">SẴN SÀNG</div>
+    <div class="op">OPERATOR · YUKI</div>
+  </footer>
+</div>
+
+<div class="battle" id="battle"></div>
+<div class="handoff" id="handoff">
+  <div class="inner">
+    <div class="brackets"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+    <div class="ttl">LINK ESTABLISHED</div>
+    <div class="note">ĐANG BÀN GIAO CHO MINIMAX CODE</div>
+  </div>
+</div>
+<div class="sweepbar" id="sweepbar"></div>
+<div class="flash" id="flash"></div>
+
+<script>
+(function () {
+  'use strict';
+  var api = window.mcodeAppearance || null;
+  var S = { mode: 'full', flashes: true, motion: 'full' };
+  var systemReduced = false;
+  var noMotion = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  // ---- chuoi hinh anh duong nen ----
+  (function stars() {
+    var box = $('stars');
+    var n = 64;
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 100).toFixed(2) + '%';
+      var sc = (0.6 + Math.random() * 1.6).toFixed(2);
+      s.style.transform = 'scale(' + sc + ')';
+      s.style.opacity = (0.18 + Math.random() * 0.42).toFixed(2);
+      box.appendChild(s);
+    }
+  })();
+
+  // ---- chu "LINK START" tach chu ----
+  (function word() {
+    var w = $('word');
+    'LINK START'.split('').forEach(function (ch, i) {
+      var s = document.createElement('span');
+      s.textContent = ch === ' ' ? '\u00a0' : ch;
+      s.style.transitionDelay = (i * 0.045) + 's';
+      w.appendChild(s);
+    });
+  })();
+
+  var clock = setInterval(function () {
+    var t = Math.floor(Date.now() / 1000);
+    var m = String(Math.floor(t / 60) % 60).padStart(2, '0');
+    var s = String(t % 60).padStart(2, '0');
+    $('clock').textContent = m + ':' + s;
+  }, 1000);
+
+  // ---- cac phase ----
+  var PHASES = [
+    { id: 'p1', name: 'KHỞI TẠO', ms: 700 },
+    { id: 'p2', name: 'LINK START', ms: 1200 },
+    { id: 'p3', name: 'ĐỒNG BỘ', ms: 1200 },
+    { id: 'p4', name: 'WELCOME', ms: 1000 }
+  ];
+  var TOTAL = PHASES.reduce(function (a, p) { return a + p.ms; }, 0);
+
+  function setPhase(i) {
+    PHASES.forEach(function (p, k) {
+      var el = $(p.id);
+      if (k === i) { el.classList.add('on'); } else { el.classList.remove('on'); }
+    });
+    var dots = document.querySelectorAll('footer .steps i');
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle('on', k <= i); }
+    $('stepname').textContent = PHASES[i].name;
+    $('glow').style.opacity = i === 1 ? '1' : (i >= 2 ? '.55' : '.2');
+  }
+
+  function hudProgress(p) { $('hudprog').style.width = (p * 100).toFixed(1) + '%'; }
+
+  async function runIntro() {
+    $('frame').classList.add('on');
+    var t0 = Date.now();
+    for (var i = 0; i < PHASES.length; i++) {
+      setPhase(i);
+      if (i === 2) {
+        // vong tron phan tram + dong bo %
+        var steps = 24;
+        for (var s = 1; s <= steps; s++) {
+          var pct = Math.round((s / steps) * 100);
+          $('pctv').textContent = String(pct).padStart(2, '0');
+          $('syncv').textContent = pct + '%';
+          $('bar').style.width = pct + '%';
+          hudProgress((i + s / steps) / PHASES.length);
+          await wait(PHASES[i].ms / steps);
+        }
+      } else {
+        var sub = 8;
+        for (var k = 1; k <= sub; k++) {
+          hudProgress((i + k / sub) / PHASES.length);
+          await wait(PHASES[i].ms / sub);
+        }
+      }
+    }
+    $('status').textContent = 'SẴN SÀNG';
+    await wait(120);
+    return Date.now() - t0;
+  }
+
+  // ---- chien tranh ----
+  var CLIPS = [
+    { src: 'assets/scene-1.mp4', poster: 'assets/scene-1.jpg', ms: 1680 },
+    { src: 'assets/scene-2.mp4', poster: 'assets/scene-2.jpg', ms: 2320 },
+    { src: 'assets/scene-3.mp4', poster: 'assets/scene-3.jpg', ms: 2600 }
+  ];
+  function buildBattle() {
+    var host = $('battle');
+    CLIPS.forEach(function (c, i) {
+      var v = document.createElement('video');
+      v.src = c.src; v.poster = c.poster; v.muted = true; v.playsInline = true; v.loop = false;
+      v.dataset.i = String(i);
+      host.appendChild(v);
+    });
+  }
+  function flash(on) { $('flash').classList.toggle('on', on); }
+
+  async function playBattle() {
+    var host = $('battle');
+    host.classList.add('on');
+    var vids = Array.prototype.slice.call(host.querySelectorAll('video'));
+    for (var i = 0; i < vids.length; i++) {
+      var v = vids[i];
+      try { await v.play(); } catch (e) { }
+      v.classList.add('show');
+      var clip = CLIPS[i];
+      await wait(clip.ms - 95);
+      if (S.flashes && !noMotion) { flash(true); await wait(60); }
+      v.classList.remove('show');
+      await wait(40);
+      flash(false);
+    }
+  }
+
+  // ---- chuyen sang man lam viec ----
+  async function handoff() {
+    $('handoff').classList.add('on');
+    await wait(620);
+    $('sweepbar').classList.add('go');
+    await wait(560);
+    await wait(160);
+    $('handoff').classList.remove('on');
+    $('battle').style.opacity = '0';
+    $('frame').style.opacity = '0';
+    await wait(420);
+  }
+
+  async function skip() {
+    try { if (api && api.dismiss) await api.dismiss(); } catch (e) { }
+  }
+
+  async function main() {
+    var qs = new URLSearchParams(location.search);
+    var stage = qs.get('stage') || 'full';
+    try {
+      if (api && api.getSettings) {
+        var st = await api.getSettings();
+        S.mode = st.mode || 'full';
+        S.flashes = st.flashes !== false;
+        S.motion = st.motion || 'system';
+      }
+      if (api && api.getAppearance) {
+        var ap = await api.getAppearance();
+        systemReduced = !!(ap && ap.reducedMotion);
+      }
+    } catch (e) { }
+    var pref = S.motion;
+    noMotion = (pref === 'reduced') || (pref === 'system' && systemReduced);
+    if (pref === 'full') noMotion = false;
+    if (noMotion) document.body.classList.add('reduced');
+
+    $('skip').addEventListener('click', skip);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') skip(); });
+
+    if (S.mode === 'off') { await wait(40); return skip(); }
+
+    buildBattle();
+    if (S.mode === 'full') await runIntro();
+    else { $('frame').classList.add('on'); await wait(500); }
+
+    if (stage === 'intro') return;
+    if (S.mode === 'full') await playBattle();
+
+    if (stage === 'battle') return;
+    await handoff();
+    await skip();
+  }
+
+  if (api && api.onProgress) {
+    try { api.onProgress(function (p) { $('status').textContent = String(p.stage || '').toUpperCase(); }); } catch (e) { }
+  }
+  main();
+})();
+</script>
+</body>
+</html>

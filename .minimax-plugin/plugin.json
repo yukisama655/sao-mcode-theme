@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "name": "sao-boot",
-  "displayName": "SAO Boot Screen",
-  "version": "1.8.0",
-  "description": "Appearance kieu Sword Art Online: man khoi dong LINK START tren nen ngan ha sao, ba canh chien full man hinh (4K nang net AI), dim roi mo dan vao thong giao dien MiniMax Code; kem theme toi va hinh nen tinh 4K chup truc tiep tren man 4K 144Hz. Chu an bi san cho man 4K 144Hz.",
+  "name": "sao-theme",
+  "displayName": "SAO Theme",
+  "version": "2.4.0",
+  "description": "Theme tối kiểu SAO cho MiniMax Code: màn khởi động đăng nhập game (Kirito × Asuna) → nhấn Enter → LINK START kèm thanh loading → ba cảnh chiến 4K nối tiếp bằng chớp sáng → vào thẳng bàn làm việc, kèm nền ảnh tĩnh 4K (có tuỳ chọn nền động WebP hoặc video).",
   "author": "Yuki Huynh",
   "icon": "icon.png",
   "darkIcon": "icon-dark.png",
   "category": "Design & Sites",
   "exampleQueries": [
-    "Bật màn khởi động kiểu SAO",
-    "Áp dụng theme SAO tối",
-    "Đặt hình nền 4K Kirito x Asuna"
+    "Áp dụng theme SAO cho MiniMax Code",
+    "Đặt màn khởi động LINK START",
+    "Đặt ảnh nền Kirito × Asuna 4K"
   ],
   "apps": [],
   "mcpServers": [],

@@ -5,10 +5,17 @@ Thumbs.db
 *.backup-*
 
 # _sources: giu NGUON GOC + script dung de dung lai.
-# Bo qua file trung gian (anh phong to 7680px, frame de encode) va binary tool.
+# Bo qua file trung gian (anh phong to 7680px, frame de encode).
 _sources/build2/out/
-_sources/build2/tools/
 _sources/build2/in*/
 _sources/build2/p*/
 _sources/build2/wall_p*/
 _sources/*-ai-upscaled.jpg
+
+# Real-ESRGAN: binary + model DA push len GitHub (BSD-3-Clause, LICENSE kem theo)
+# de agent clone ve la dung duoc ngay, khong phai tai them 94 MB.
+# Chi bo qua file demo cua goi goc.
+_sources/build2/tools/realesrgan.zip
+_sources/build2/tools/realesrgan/onepiece_demo.mp4
+_sources/build2/tools/realesrgan/input.jpg
+_sources/build2/tools/realesrgan/input2.jpg

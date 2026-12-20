@@ -169,9 +169,10 @@ Không có test tự động. Thứ tự:
   bản 1 pass (Lanczos thuần) = **16,6**, bản 2 pass = **134,9** (CRF 24) / **141,4** (CRF 20): nét hơn ~8×.
   Tốc độ pass 2 trên Iris Xe: ~8,6 s/frame (4000×2120), ~16 s/frame (4800×2704).
   Công cụ ở `_sources/build2/tools/realesrgan` — **đã push lên GitHub** (binary + model 94 MB, BSD-3-Clause,
-  file `LICENSE` đi kèm) nên clone về là dựng được ngay, không phải tải thêm. Nếu thư mục trống thì
-  `git checkout -- _sources/build2/tools`. Bản gốc: `realesrgan-ncnn-vulkan` 20220424, model đặt trong
-  `_sources/build2/tools/realesrgan/models/`.
+  file `LICENSE` đi kèm) nên clone về là dựng được ngay, không phải tải thêm. **Repo bật
+  `git sparse-checkout` loại thư mục này khỏi working tree** (binary nằm trong git, không nằm trên ổ);
+  muốn lấy lại thì `git sparse-checkout set "/*"` — `git checkout` KHÔNG có tác dụng khi exclusion còn bật.
+  Bản gốc: `realesrgan-ncnn-vulkan` 20220424, model đặt trong `_sources/build2/tools/realesrgan/models/`.
   Dựng lại: `_sources/build2/encode.ps1` (4K + 1080p + poster, tự nâng CRF nếu vượt 15,5 MB), `_sources/build2/s3final.ps1` (scene 3) và `_sources/build2/build-wallpaper.ps1` (nền).
 - **Wallpaper WebP động:** `ffmpeg -i wallpapers/kirito-asuna-scene.mp4 -vf 'fps=12,scale=1920:-2:flags=lanczos'
   -c:v libwebp_anim -quality 46 -loop 0 -an wallpapers/kirito-asuna-motion.webp` → 131 frame, 7,25 MB.

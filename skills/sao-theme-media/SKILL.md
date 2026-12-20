@@ -31,7 +31,7 @@ working directory.
 - Whether Real-ESRGAN is available. It **is** committed under `_sources/build2/tools/realesrgan/`
   (binary + models, 94 MB, BSD-3-Clause with its `LICENSE` alongside), so a fresh clone can run
   the upscale stage with no download. If that folder is empty, restore it with
-  `git checkout -- _sources/build2/tools` before starting.
+  `git sparse-checkout set "/*"` before starting.
 - If the user wants the output identical to the shipped files, compare hashes rather than
   eyeballing frames — the encode settings are already correct, so any difference is a bug.
 
@@ -42,9 +42,13 @@ Real-ESRGAN ncnn-vulkan, release **20220424**, is committed at
 models live in `_sources/build2/tools/realesrgan/models/`. Nothing to install. It is
 BSD-3-Clause (upstream `xinntao/Real-ESRGAN`); the licence text ships in the same folder, so
 keep it if you move the binary. If the folder is missing, either
-`git checkout -- _sources/build2/tools` or download
+`git sparse-checkout set "/*"` or download
 `https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/download/20220424/realesrgan-ncnn-vulkan-20220424-windows.zip`
 and unzip it there.
+
+The repo ships with this folder excluded from the working tree (`git sparse-checkout`), so a
+fresh clone has the binary in git but not on disk. `git sparse-checkout set "/*"` brings it
+back; `git checkout` alone does nothing while the exclusion is active.
 
 Prerequisites: `ffmpeg` and `ffprobe` on PATH, Node.js for the verify scripts, PowerShell 5.1
 (the scripts are PowerShell and use no PowerShell 7 syntax).
@@ -151,7 +155,7 @@ to pick the theme, wallpaper, and startup screen, then restart MiniMax Code.
   for a file input fails; this is why `build-wallpaper.ps1` writes a PNG file, not a folder.
 - **Real-ESRGAN is missing.** Only the upscale stages need it. The login clip and the video /
   WebP / poster wallpapers rebuild without it; the static 4K wallpaper and the boot scenes do
-  not. Restore it with `git checkout -- _sources/build2/tools`.
+  not. Restore it with `git sparse-checkout set "/*"`.
 - **Sharpening the 500px source before the upscale.** This raises the measured sharpness
   the most (Laplacian variance 3624 against 2566) but the upscale then invents background
   texture — visible as crunchy noise instead of detail. It is over-processing; keep the grade

@@ -84,6 +84,11 @@ Không có test tự động. Thứ tự:
 - **KHÔNG chờ app `ready` trước khi vào cảnh chiến (đo 20/12):** `BootSequence.dismiss()` ghi nhớ dismiss gọi trước
   `ready` và bỏ overlay ngay khi app ready. Chờ ready trước cảnh chiến làm overlay kéo dài thêm ~5,8s
   (đo được trong app: overlay 16,7s → còn 10,8s sau khi bỏ chờ ready).
+- **TRẦN của mọi boot overlay là `ready` của app (đo 20/12):** log app cho thấy `ready elapsedMs` = 4,7 / 5,2 / 6,3 /
+  7,7 / 10,5 / 20,5s (biến động lớn theo tải máy). App giữ overlay tới lúc đó → **plugin không thể làm boot
+  nhanh hơn mức này**; muốn cắt thì phải cắt nội dung của chính trang boot.
+- **4K KHÔNG làm chậm trang boot (đo 20/12):** DPR 1 (1080p) `dismiss` 10.742ms vs DPR 2 (4K) 10.724ms → **đừng
+  đổi setting `quality` để tối ưu boot**, không có lợi ích nào đo được.
 - **`onProgress` chỉ ghi stage vào biến nội bộ**, không hiện chữ — bỏ HUD giả theo yêu cầu 19/12.
 - **`Esc` và nút SKIP:** gọi `skipNow()` → `closeOut()` (tối → `dismiss()` → mở veil). Host cũng tự xử lý Esc.
 - **Theme chỉ có mode dark** → app khoá dark mode khi áp dụng (ghi rõ trong README).
@@ -121,3 +126,10 @@ Không có test tự động. Thứ tự:
   motion:full}): **không nhấn gì** → console `bat dau (timeout)` → `dismiss()` lúc **10,78s**;
   **nhấn Enter lúc 1,5s** → console `bat dau (enter)` → `dismiss()` lúc **9,71s**.
   Cả 3 cảnh chiến đều phát đủ, console không có exception. Ở DPR 2 (pixW 3840) chọn đúng `scene-*-4k.mp4`.
+- **Đo trong app thật (20/12 11:25, v2.4.1):** `ready` 6.278s, overlay thật **12.285s** (lần trước 11:20 của
+  bản cũ hơn: `ready` 7.701s, overlay 16.739s).
+- **Công cụ đo (dùng cho mọi lần tối ưu sau):** `_sources/build2/boot-log.ps1` in timeline boot từ log app
+  (`ready` = trần của app, `overlay` = tổng thời gian thật); `_sources/build2/measure-boot.cjs` đo timeline
+  trang boot (tham số DPR để so 1080p vs 4K); `_sources/build2/list-locales.js` in ra danh sách ngôn ngữ app
+  đóng gói — app **chỉ có `runtime-i18n/en.js` + `runtime-i18n/zh-Hans.js`, không có tiếng Việt**
+  (nhưng trang boot là HTML của plugin nên chữ trên đó kiểm soát được).

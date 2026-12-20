@@ -167,7 +167,7 @@ Không có test tự động. Thứ tự:
   Tốc độ pass 2 trên Iris Xe: ~8,6 s/frame (4000×2120), ~16 s/frame (4800×2704).
   Công cụ tạm ở `_sources/build2/tools/realesrgan` — **không push lên GitHub** (binary + model 94 MB);
   máy khác phải tải lại `realesrgan-ncnn-vulkan` (bản 20220424) rồi đặt vào `_sources/build2/tools/realesrgan/models/`.
-  Dựng lại: `_sources/build2/encode.ps1` (4K + 1080p + poster, tự nâng CRF nếu vượt 15,5 MB) và `_sources/build2/wall.ps1`.
+  Dựng lại: `_sources/build2/encode.ps1` (4K + 1080p + poster, tự nâng CRF nếu vượt 15,5 MB), `_sources/build2/s3final.ps1` (scene 3) và `_sources/build2/build-wallpaper.ps1` (nền).
 - **Wallpaper WebP động:** `ffmpeg -i wallpapers/kirito-asuna-scene.mp4 -vf 'fps=12,scale=1920:-2:flags=lanczos'
   -c:v libwebp_anim -quality 46 -loop 0 -an wallpapers/kirito-asuna-motion.webp` → 131 frame, 7,25 MB.
 - Trang boot standalone: khi không có `mcodeAppearance` sẽ dùng mặc định `mode=full`, `quality=auto`, `ready` sau 800ms, không gọi được `dismiss` — chỉ để xem thử, không phải trạng thái chạy thật.

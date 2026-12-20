@@ -19,7 +19,7 @@ Plugin name: `sao-theme`, version ở `.minimax-plugin/plugin.json`.
 | `wallpapers/kirito-asuna-scene.mp4`, `kirito-asuna-poster.jpg` | nền dạng **video** 1920×1080@60fps (11s lặp) + poster frame đầu |
 | `install.ps1` | copy plugin sang `%USERPROFILE%\.minimax\plugins\sao-theme`, backup bản cũ, **xoá nội dung cũ trước khi copy** (tránh file rác) |
 | `scripts/set-wallpaper.ps1` | đổi nền đang dùng theo id (`-ItemId kirito-asuna-4k` / `kirito-asuna-motion` / `kirito-asuna-hill`); `-List` in danh sách. **Giữ nguyên cách cài nền video.** |
-| `skills/sao-theme-media/SKILL.md` | **skill tái hiện media** cho agent: tách frame → ESRGAN 2 pass → encode → login → wallpaper → install + verify. Khai báo trong `plugin.json` (`skills`) |
+| `skills/sao-theme-media/SKILL.md` | **skill tái hiện media** cho agent: tách frame → ESRGAN 2 pass → encode → login → wallpaper → install + verify. Khai báo trong `plugin.json` (`skills`) → trong session có plugin này thì skill hiện tên `sao-theme:sao-theme-media` |
 | `demo/index.html` | bản demo HTML 3 giai đoạn đã được duyệt (không cài vào app) |
 | `_sources/` | **nguồn gốc media + script dựng** (không cài vào app, nhưng **đã push** lên GitHub); file trung gian và binary tool thì ignore |
 

@@ -18,6 +18,9 @@ Reproduce the shipped media of the `sao-theme` plugin from the media already com
 SHA-256 against the file that ships; the hashes matched exactly.
 
 Repo root: the folder containing `pages/`, `wallpapers/`, `appearance/`, `_sources/`.
+This skill ships inside the `sao-theme` plugin, so in a session that has the plugin enabled it
+is listed as `sao-theme:sao-theme-media` — load it with that namespaced name. Reading this file
+directly from the repo works just as well and is the fallback when the plugin is not installed.
 All scripts live in `_sources/build2/` and resolve their own paths, so run them from any
 working directory.
 

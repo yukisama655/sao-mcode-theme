@@ -20,7 +20,7 @@ Plugin name: `sao-theme`, version ở `.minimax-plugin/plugin.json`.
 | `install.ps1` | copy plugin sang `%USERPROFILE%\.minimax\plugins\sao-theme`, backup bản cũ, **xoá nội dung cũ trước khi copy** (tránh file rác) |
 | `scripts/set-wallpaper.ps1` | đổi nền đang dùng theo id (`-ItemId kirito-asuna-4k` / `kirito-asuna-motion` / `kirito-asuna-hill`); `-List` in danh sách. **Giữ nguyên cách cài nền video.** |
 | `demo/index.html` | bản demo HTML 3 giai đoạn đã được duyệt (không cài vào app) |
-| `_sources/` | media gốc (không cài, đã ignore) |
+| `_sources/` | **nguồn gốc media + script dựng** (không cài vào app, nhưng **đã push** lên GitHub); file trung gian và binary tool thì ignore |
 
 ## Lệnh verify
 
@@ -105,7 +105,8 @@ Không có test tự động. Thứ tự:
   **Một pass là KHÔNG đủ:** đo bằng biến thiên Laplacian trên crop 900×900 của cùng chuỗi khung hình (23-24 frame) —
   bản 1 pass (Lanczos thuần) = **16,6**, bản 2 pass = **134,9** (CRF 24) / **141,4** (CRF 20): nét hơn ~8×.
   Tốc độ pass 2 trên Iris Xe: ~8,6 s/frame (4000×2120), ~16 s/frame (4800×2704).
-  Công cụ tạm ở `_sources/build2/tools/realesrgan` (không nằm trong plugin).
+  Công cụ tạm ở `_sources/build2/tools/realesrgan` — **không push lên GitHub** (binary + model 94 MB);
+  máy khác phải tải lại `realesrgan-ncnn-vulkan` (bản 20220424) rồi đặt vào `_sources/build2/tools/realesrgan/models/`.
   Dựng lại: `_sources/build2/encode.ps1` (4K + 1080p + poster, tự nâng CRF nếu vượt 15,5 MB) và `_sources/build2/wall.ps1`.
 - **Wallpaper WebP động:** `ffmpeg -i wallpapers/kirito-asuna-scene.mp4 -vf 'fps=12,scale=1920:-2:flags=lanczos'
   -c:v libwebp_anim -quality 46 -loop 0 -an wallpapers/kirito-asuna-motion.webp` → 131 frame, 7,25 MB.

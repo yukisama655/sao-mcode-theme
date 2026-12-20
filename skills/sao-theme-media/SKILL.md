@@ -46,9 +46,11 @@ keep it if you move the binary. If the folder is missing, either
 `https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/download/20220424/realesrgan-ncnn-vulkan-20220424-windows.zip`
 and unzip it there.
 
-The repo ships with this folder excluded from the working tree (`git sparse-checkout`), so a
-fresh clone has the binary in git but not on disk. `git sparse-checkout set "/*"` brings it
-back; `git checkout` alone does nothing while the exclusion is active.
+A fresh clone has this folder on disk normally. On the machine that authored the repo it is
+excluded from the working tree with `git sparse-checkout` to save disk, and that exclusion is
+local config — it does not travel with the clone. If the folder is missing there,
+`git sparse-checkout set "/*"` restores it; `git checkout` alone does nothing while the
+exclusion is active.
 
 Prerequisites: `ffmpeg` and `ffprobe` on PATH, Node.js for the verify scripts, PowerShell 5.1
 (the scripts are PowerShell and use no PowerShell 7 syntax).

@@ -67,6 +67,11 @@ the watermark strip cropped off the top of clips 1 and 3; `upscale-frames.ps1` p
 posters; `s3final.ps1` re-encodes scene 3 with its grade because that scene needs a speed-up
 and extra sharpening that the shared encoder does not apply.
 
+Partial rebuilds: `encode.ps1` rewrites scene 1, 2 **and** 3, and `s3final.ps1` must run
+after it to put scene 3 back into its graded form. If only one scene must change, still run
+the pair `encode.ps1` → `s3final.ps1` and verify all three scenes' hashes afterwards, because
+skipping `encode.ps1` leaves scene 3 ungraded.
+
 Scene 3 needs its own treatment: the source GIF is 500×280 and already motion-blurred, and no
 higher-resolution variant exists. Its grade (`unsharp=7:7:0.75` +
 `eq=contrast=1.10:saturation=1.18:gamma=0.98` + `setpts=0.73*PTS`, turning 2.6s into 1.8s)
@@ -140,6 +145,10 @@ to pick the theme, wallpaper, and startup screen, then restart MiniMax Code.
 - **Real-ESRGAN is missing.** Only the upscale stages need it. The login clip and the video /
   WebP / poster wallpapers rebuild without it; the static 4K wallpaper and the boot scenes do
   not.
+- **Deleting an intermediate cache is blocked.** The host rejects `Remove-Item -Recurse`
+  and similar permanent-delete commands. Rename the folder instead (for example `p1_3` →
+  `p1_3_old`): `upscale-frames.ps1` then sees a missing output and re-runs that stage, and the
+  old data stays recoverable.
 - **Rebuilt files differ from the shipped ones.** Do not accept "close enough". Compare
   `git hash-object <file>` against `git rev-parse HEAD:<file>` for binary files — redirecting
   binary output with `>` in PowerShell 5.1 corrupts it and produces a false mismatch.

@@ -72,11 +72,14 @@ after it to put scene 3 back into its graded form. If only one scene must change
 the pair `encode.ps1` → `s3final.ps1` and verify all three scenes' hashes afterwards, because
 skipping `encode.ps1` leaves scene 3 ungraded.
 
-Scene 3 needs its own treatment: the source GIF is 500×280 and already motion-blurred, and no
-higher-resolution variant exists. Its grade (`unsharp=7:7:0.75` +
-`eq=contrast=1.10:saturation=1.18:gamma=0.98` + `setpts=0.73*PTS`, turning 2.6s into 1.8s)
-is what makes the blur read as speed lines. Running `encode.ps1` alone leaves scene 3 looking
-soft; run `s3final.ps1` after it.
+Scene 3 needs its own treatment: the source GIF is 500×281 and already motion-blurred, and no
+higher-resolution variant exists. Its grade (`unsharp=5:5:0.70` + `unsharp=13:13:0.50` +
+`eq=contrast=1.12:saturation=1.20:gamma=0.98` + `setpts=0.73*PTS`, turning 2.6s into 1.8s)
+is what makes the blur read as speed lines. Two unsharp passes beat one: measured Laplacian
+variance on the 1080p output went from 1695 to 2566 (×1.51) when the single `unsharp=7:7:0.75`
+pass was replaced by the 5×5 + 13×13 pair. `s3final.ps1` also writes the poster at 1920×1080
+so it matches scenes 1 and 2. Running `encode.ps1` alone leaves scene 3 looking soft; run
+`s3final.ps1` after it.
 
 Frame-rate mapping, because it is not obvious from the files: clip 1 is `100/7` fps (24 frames
 over 1.68s), clip 2 is `100/4` (58 frames over 2.32s), clip 3 is `100/10` (26 frames over
@@ -145,6 +148,10 @@ to pick the theme, wallpaper, and startup screen, then restart MiniMax Code.
 - **Real-ESRGAN is missing.** Only the upscale stages need it. The login clip and the video /
   WebP / poster wallpapers rebuild without it; the static 4K wallpaper and the boot scenes do
   not.
+- **Sharpening the 500px source before the upscale.** This raises the measured sharpness
+  the most (Laplacian variance 3624 against 2566) but the upscale then invents background
+  texture — visible as crunchy noise instead of detail. It is over-processing; keep the grade
+  in `s3final.ps1` instead.
 - **Deleting an intermediate cache is blocked.** The host rejects `Remove-Item -Recurse`
   and similar permanent-delete commands. Rename the folder instead (for example `p1_3` →
   `p1_3_old`): `upscale-frames.ps1` then sees a missing output and re-runs that stage, and the

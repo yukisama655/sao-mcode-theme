@@ -29,6 +29,7 @@ Không có test tự động. Thứ tự:
 
 1. Trích `<script>` của `pages/boot/index.html` rồi `node --check`.
 2. Parse JSON: `appearance/appearance.json`, `.minimax-plugin/plugin.json` (không BOM, không comment).
+   File `.md` trong repo phải là **LF**: `lint-skill.js` dùng regex JS nên không parse được frontmatter có `\r` (`frontmatter.name is missing`). Repo có `.gitattributes` ép `*.md text eol=lf` — đừng xoá file này.
 3. `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` — copy sang `sao-theme`, backup bản cũ.
 4. Chạy `_sources/build2/verify-package.ps1` — in `NODE_CHECK_OK`, `JSON_OK`, `PLUGIN_SKILLS=`, `PKG_DIFF=0` (0 = gói đã cài khớp repo từng byte).
 5. Mở thẳng `pages/boot/index.html` trong Edge (không có `mcodeAppearance` thì dùng nhánh fallback) hoặc mock `window.mcodeAppearance` qua CDP: đo `getSettings → onProgress/onReady → dismiss`.
@@ -36,9 +37,9 @@ Không có test tự động. Thứ tự:
 
 ## Quy tắc đã đo được (đừng vô hiệu hoá)
 
-- **Giới hạn gói local V1:** ≤ 16 MiB mỗi file, ≤ 64 MiB toàn bộ plugin cài, ≤ 1024 file. Gói hiện tại (v2.5.0): **21 file / 56,2 MB** (thêm `skills/sao-theme-media/SKILL.md`).
-  Encode hiện tại (v2.4.0, 20 file / **56,19 MB**): 4K CRF 20 `-tune animation` (5,54 + 14,05 + **7,36** MB — cảnh 3 đã grade + tăng tốc),
-  1080p CRF 21 (2,32 + 5,46 + **2,96** MB), poster 1080p (~0,33 MB × 3), login 2,72 + poster 0,15 MB,
+- **Giới hạn gói local V1:** ≤ 16 MiB mỗi file, ≤ 64 MiB toàn bộ plugin cài, ≤ 1024 file. Gói hiện tại (v2.6.0): **21 file / 57,44 MB** (thêm `skills/sao-theme-media/SKILL.md`).
+  Encode hiện tại: 4K CRF 20 `-tune animation` (5,54 + 14,05 + **8,56** MB — cảnh 3 grade 2 tầng unsharp + tăng tốc),
+  1080p CRF 21 (2,32 + 5,46 + **3,33** MB), poster 1080p (~0,33 MB × 3), login 2,72 + poster 0,15 MB,
   nền tĩnh 4K 1,3 MB, nền WebP động 7,25 MB, nền video 5,37 + poster 0,18 MB. CRF 17 cho scene-2 tới 28,4 MB (vượt 16 MB/file) —
   đừng hạ CRF sâu; script tự nâng CRF đến mức ≤ 15,5 MB/file.
 - **Nền tĩnh là do APP, không phải lỗi plugin:** renderer chỉ phát `<video>` khi `reducedMotion === false`.
@@ -89,8 +90,10 @@ Không có test tự động. Thứ tự:
 - **KHÔNG đưa chữ MINIMAX CODE vào nội dung hiển thị** của màn khởi động (người dùng yêu cầu 19/12 — nhìn quê mùa). Setup là SAO: nhân vật = Kirito × Asuna, tiêu đề = SWORD ART ONLINE / LINK START.
 - **Chỉ fade video vào khi `readyState >= 3`** (canplay). Nếu không sẽ "họp đen" giữa cảnh.
 - **Chỉ một lớp video hiện tại; cắt bằng chớp sáng** (`#flash`: trắng khi `flashes=true`, nền tối khi tắt) — không crossfade 2 video 4K. Hai thẻ video `v0/v1` luân phiên: preload cảnh kế vào thẻ rỗng, `cancelRelease` trước khi gán src mới, giải phóng decoder ~420ms sau khi cắt.
-- **Cảnh 3 bị mờ là do NGUỒN, không do encode:** clip gốc là GIF 500×280 **đã motion blur sẵn** (đã thử cả 5 biến thể tumblr — tất cả 500×280, không có bản cao hơn).
-  Cách xử lý đã chọn (19/12): grade `unsharp=7:7:0.75` + `eq=contrast=1.10:saturation=1.18:gamma=0.98` + `setpts=0.73*PTS` (2,6s → 1,9s) để vệt mờ thành speed-line.
+- **Cảnh 3 bị mờ là do NGUỒN, không do encode:** clip gốc là GIF 500×281 **đã motion blur sẵn** (đã thử cả 5 biến thể tumblr — tất cả 500×280; `_sources/hires/tumblr_*_720.mp4` và `1080.mp4` là stub 14 byte, `540` và `1280` là cùng một file 500×280 → không có bản cao hơn).
+  Grade hiện tại (đổi 20/12, chọn bằng lapVar + so 1:1): `unsharp=5:5:0.70:5:5:0.0` + `unsharp=13:13:0.50:13:13:0.0` + `eq=contrast=1.12:saturation=1.20:gamma=0.98` + `setpts=0.73*PTS` (2,6s → 1,9s) — 2 tầng unsharp (nhoe + ngoang rộng) thay cho 1 tầng `unsharp=7:7:0.75` cũ.
+  lapVar 1080p (vùng `600x600+600+250`, trung bình 54 frame): bản cũ **1695** → bản mới **2566** (×1,51). Đã thử và **loại**: `hqdn3d` trước unsharp (1905, mất nét) và làm nét khung nguồn 500px trước khi upscale (3624 nhưng biến texture nền thành nhiễu — over-process); CRF 18 chỉ +0,6% lapVar nhưng +3 MB → không đáng.
+  Poster `scene-3.jpg` resize 1920×1080 cho khớp scene-1/2 (trước đó là 3840×2160).
   Đo lapVar: bản 1-pass 273,5 → bản 2-pass 914,7 (cao nhất trong 3 cảnh) → cảnh 3 **không mờ hơn về cấu trúc**, chỉ nội dung nguồn mềm.
 - **Chớp trước khi hết cảnh ~95ms** (`waitSceneEnd` đặt timer `ms - 95`); khi `ended` mà chớp chưa bật thì bật và chờ ~85ms trước khi đổi cảnh.
 - **Chớp sáng tắt khi hệ thống báo giảm chuyển động** (`S.flashes = flashes && !sysReduced`, đo 20/12) — trên máy này `sysReduced=true` nên mặc định **không có chớp sáng**.

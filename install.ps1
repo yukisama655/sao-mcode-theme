@@ -22,7 +22,7 @@ if (Test-Path -LiteralPath $dst) {
 }
 
 Write-Host "=== 2. Xoa noi dung cu (file rac cua phien ban truoc) ==="
-foreach ($it in @(".minimax-plugin", "appearance", "pages", "wallpapers")) {
+foreach ($it in @(".minimax-plugin", "appearance", "pages", "wallpapers", "skills")) {
     $target = Join-Path $dst $it
     if (Test-Path -LiteralPath $target) {
         Remove-Item -LiteralPath $target -Recurse -Force
@@ -36,7 +36,7 @@ foreach ($it in @("icon.png", "icon-dark.png")) {
 
 Write-Host "=== 3. Copy plugin vao thu muc plugins ==="
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
-foreach ($it in @(".minimax-plugin", "appearance", "pages", "wallpapers", "icon.png", "icon-dark.png")) {
+foreach ($it in @(".minimax-plugin", "appearance", "pages", "wallpapers", "skills", "icon.png", "icon-dark.png")) {
     $from = Join-Path $src $it
     if (-not (Test-Path -LiteralPath $from)) { Write-Host "  THIEU: $it - bo qua"; continue }
     Copy-Item -LiteralPath $from -Destination $dst -Recurse -Force

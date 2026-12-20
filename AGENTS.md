@@ -19,6 +19,7 @@ Plugin name: `sao-theme`, version ở `.minimax-plugin/plugin.json`.
 | `wallpapers/kirito-asuna-scene.mp4`, `kirito-asuna-poster.jpg` | nền dạng **video** 1920×1080@60fps (11s lặp) + poster frame đầu |
 | `install.ps1` | copy plugin sang `%USERPROFILE%\.minimax\plugins\sao-theme`, backup bản cũ, **xoá nội dung cũ trước khi copy** (tránh file rác) |
 | `scripts/set-wallpaper.ps1` | đổi nền đang dùng theo id (`-ItemId kirito-asuna-4k` / `kirito-asuna-motion` / `kirito-asuna-hill`); `-List` in danh sách. **Giữ nguyên cách cài nền video.** |
+| `skills/sao-theme-media/SKILL.md` | **skill tái hiện media** cho agent: tách frame → ESRGAN 2 pass → encode → login → wallpaper → install + verify. Khai báo trong `plugin.json` (`skills`) |
 | `demo/index.html` | bản demo HTML 3 giai đoạn đã được duyệt (không cài vào app) |
 | `_sources/` | **nguồn gốc media + script dựng** (không cài vào app, nhưng **đã push** lên GitHub); file trung gian và binary tool thì ignore |
 
@@ -29,12 +30,13 @@ Không có test tự động. Thứ tự:
 1. Trích `<script>` của `pages/boot/index.html` rồi `node --check`.
 2. Parse JSON: `appearance/appearance.json`, `.minimax-plugin/plugin.json` (không BOM, không comment).
 3. `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` — copy sang `sao-theme`, backup bản cũ.
-4. Mở thẳng `pages/boot/index.html` trong Edge (không có `mcodeAppearance` thì dùng nhánh fallback) hoặc mock `window.mcodeAppearance` qua CDP: đo `getSettings → onProgress/onReady → dismiss`.
-5. Trong app: `plugin_list` phải thấy `sao-theme` local, enabled; cache `v2/appearance-cache/index.json` có page boot + theme. Chọn theme/nền/khởi động trong plugin settings (`minimax://plugin/details?name=sao-theme`), rồi **restart MiniMax Code**.
+4. Chạy `_sources/build2/verify-package.ps1` — in `NODE_CHECK_OK`, `JSON_OK`, `PLUGIN_SKILLS=`, `PKG_DIFF=0` (0 = gói đã cài khớp repo từng byte).
+5. Mở thẳng `pages/boot/index.html` trong Edge (không có `mcodeAppearance` thì dùng nhánh fallback) hoặc mock `window.mcodeAppearance` qua CDP: đo `getSettings → onProgress/onReady → dismiss`.
+6. Trong app: `plugin_list` phải thấy `sao-theme` local, enabled; cache `v2/appearance-cache/index.json` có page boot + theme. Chọn theme/nền/khởi động trong plugin settings (`minimax://plugin/details?name=sao-theme`), rồi **restart MiniMax Code**.
 
 ## Quy tắc đã đo được (đừng vô hiệu hoá)
 
-- **Giới hạn gói local V1:** ≤ 16 MiB mỗi file, ≤ 64 MiB toàn bộ plugin cài, ≤ 1024 file.
+- **Giới hạn gói local V1:** ≤ 16 MiB mỗi file, ≤ 64 MiB toàn bộ plugin cài, ≤ 1024 file. Gói hiện tại (v2.5.0): **21 file / 56,2 MB** (thêm `skills/sao-theme-media/SKILL.md`).
   Encode hiện tại (v2.4.0, 20 file / **56,19 MB**): 4K CRF 20 `-tune animation` (5,54 + 14,05 + **7,36** MB — cảnh 3 đã grade + tăng tốc),
   1080p CRF 21 (2,32 + 5,46 + **2,96** MB), poster 1080p (~0,33 MB × 3), login 2,72 + poster 0,15 MB,
   nền tĩnh 4K 1,3 MB, nền WebP động 7,25 MB, nền video 5,37 + poster 0,18 MB. CRF 17 cho scene-2 tới 28,4 MB (vượt 16 MB/file) —
@@ -123,6 +125,33 @@ Không có test tự động. Thứ tự:
   và không hiện gì (đã xảy ra: `sao-boot@local`/`kirito-asuna` → phải là `sao-theme@local`/...).
   **Đổi `itemId` wallpaper trong config là đủ** — lúc khởi động app tự dựng lại cache unit từ khai báo trong plugin
   (`service.js` → `resolveWallpaper`), không cần xoá cache thủ công.
+
+## Quy trình dựng media (đã verify bằng hash — đọc `skills/sao-theme-media/SKILL.md`)
+
+**Các script dựng nằm trong `_sources/build2/`, tự resolve đường dẫn tương đối (chạy được từ máy khác, không hardcode đường dẫn máy cũ):**
+
+| Script | Việc |
+|---|---|
+| `extract-frames.ps1` | tách frame từ 3 GIF → `in1/` (24) `in2/` (58) `in3/` (26), crop watermark 12px (clip1) / 18px (clip3) |
+| `upscale-frames.ps1` | Real-ESRGAN 2 pass: `p1_*` (×4) → `p2_*` (×2) |
+| `encode.ps1` | `p2_*` → `scene-{1,2,3}-4k.mp4` / `-1080p.mp4` + poster; 4K CRF 20 tự tăng tới ≤ 15,5 MB |
+| `s3final.ps1` | scene 3 grade riêng (`setpts=0.73` → 1,8 s) |
+| `build-login.ps1` | `login.mp4` + `login.jpg` (crop `1140:1080:748:0`) |
+| `build-wallpaper.ps1` | 4 wallpaper: ảnh tĩnh 4K / video / poster / WebP động |
+| `build-all.ps1` | chạy đúng thứ tự toàn bộ 7 bước |
+| `verify-package.ps1` | `node --check` + JSON + `PKG_DIFF` |
+
+**ĐÃ VERIFY (dựng lại rồi so hash, không phải so mắt):**
+
+- **11/11 artifact khớp SHA-256 tuyệt đối** với bản đã đóng gói: `scene-1/2/3` (4K + 1080p + poster) + `login.mp4` + `login.jpg` + `kirito-asuna-4k.jpg` + `kirito-asuna-scene.mp4` + `kirito-asuna-poster.jpg` + `kirito-asuna-motion.webp`.
+- **3 nguồn GIF → frame**: hash từng file `f%03d.png` khớp tuyệt đối với `in1/in2/in3` đã có (0/108 lệch).
+- **Real-ESRGAN 2 pass**: `p1_1/f001.png` và `p2_1/f001.png` dựng lại → PSNR = **inf** (khớp từng pixel).
+- **Tham số đã chốt (đừng sửa):** clip login crop `1140:1080:748:0` + `eq=contrast=1.06:saturation=1.10:gamma=0.99` + `unsharp=3:3:0.25` — lệch 2px là mất ~18 dB PSNR; grade `eq=contrast=1.05:saturation=1.08` (bản cũ) sai.
+- **Nguồn nền 4K**: `_sources/wallpaper-bloom-1920x1080.jpg` → ESRGAN `realesrgan-x4plus-anime -s 4` → 7680×4320 → Lanczos 3840×2160 + `unsharp=5:5:0.25` → `-q:v 2`.
+- **Nguồn nền video**: `_sources/wallpaper-aincrad.mp4` → `-c copy -movflags +faststart`; **không** AI-upscale (giữ nét vẽ gốc).
+- **So sánh file nhị phân**: dùng `git hash-object <file>` vs `git rev-parse HEAD:<file>` — redirect `>` của PowerShell 5.1 làm hỏng file nhị phân và báo sai lệch.
+
+**ĐÃ XOÁ (script cũ, sai hoặc chết — đừng gọi lại):** `build-final-media.ps1` (crop sai 1130@790), `wall.ps1` (Real-ESRGAN truyền output là thư mục → lỗi "inputpath and outputpath"), `wallvideo.ps1` / `finalize.ps1` / `finalize.js` / `wp.js` (định nghĩa wallpaper video kiểu v2.2.0 — không còn dùng), `build-login-media*.ps1` / `build-login-v3.ps1` / `build-login-final.ps1` (biến thể thử nghiệm), `run-all*.ps1` (thay bằng `build-all.ps1`).
 
 ## Ghi chú môi trường / quy trình dựng media
 

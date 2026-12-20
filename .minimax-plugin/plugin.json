@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "name": "sao-theme",
   "displayName": "SAO Theme",
-  "version": "2.4.3",
-  "description": "Theme tối kiểu SAO cho MiniMax Code: màn khởi động đăng nhập game (Kirito × Asuna) → nhấn Enter → LINK START kèm thanh loading → ba cảnh chiến 4K nối tiếp bằng chớp sáng → vào thẳng bàn làm việc, kèm nền ảnh tĩnh 4K (có tuỳ chọn nền động WebP hoặc video).",
+  "version": "2.5.0",
+  "description": "Theme tối kiểu SAO cho MiniMax Code: màn khởi động đăng nhập game (Kirito × Asuna) → nhấn Enter → LINK START kèm thanh loading → ba cảnh chiến 4K nối tiếp bằng chớp sáng → vào thẳng bàn làm việc, kèm nền ảnh tĩnh 4K (có tuỳ chọn nền động WebP hoặc video). Kèm skill dựng lại toàn bộ media từ nguồn.",
   "author": "Yuki Huynh",
   "icon": "icon.png",
   "darkIcon": "icon-dark.png",
@@ -11,10 +11,13 @@
   "exampleQueries": [
     "Áp dụng theme SAO cho MiniMax Code",
     "Đặt màn khởi động LINK START",
-    "Đặt ảnh nền Kirito × Asuna 4K"
+    "Đặt ảnh nền Kirito × Asuna 4K",
+    "Dựng lại cảnh chiến 4K cho theme SAO"
   ],
   "apps": [],
   "mcpServers": [],
-  "skills": [],
+  "skills": [
+    "skills/sao-theme-media/SKILL.md"
+  ],
   "appearance": "appearance/appearance.json"
 }

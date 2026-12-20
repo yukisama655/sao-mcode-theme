@@ -110,6 +110,34 @@ Sau đó **khởi động lại MiniMax Code** để xem màn khởi động.
 - **Kích thước gói:** 20 file, ~56,2 MB (giới hạn plugin local: 16 MiB/file, 64 MiB/toàn gói); file lớn nhất 14,05 MB (scene-2-4k).
 - **Bàn giao:** cảnh 3 kết thúc bằng chớp sáng trắng → `battle.hidden = true` → chớp tắt (240ms) → `dismiss()` → bàn làm việc hiện thẳng, **không có màn tối đen** ở giữa.
 
+
+## Dựng lại media từ nguồn
+
+Toàn bộ media trong plugin đều dựng lại được từ `_sources/`. Quy trình đã được **kiểm chứng bằng hash**: dựng lại rồi so SHA-256 với bản đã đóng gói — 11/11 artifact khớp tuyệt đối.
+
+| Bước | Script | Kết quả |
+|---|---|---|
+| 1 | `_sources/build2/extract-frames.ps1` | 3 GIF → `in1/` (24) `in2/` (58) `in3/` (26), crop watermark |
+| 2 | `_sources/build2/upscale-frames.ps1` | Real-ESRGAN 2 pass (×4 rồi ×2) → `p1_*`, `p2_*` |
+| 3 | `_sources/build2/encode.ps1` | 3 cảnh chiến 4K + 1080p + poster |
+| 4 | `_sources/build2/s3final.ps1` | scene 3 grade riêng (tốc tới 1,8 s) |
+| 5 | `_sources/build2/build-login.ps1` | `login.mp4` + `login.jpg` |
+| 6 | `_sources/build2/build-wallpaper.ps1` | 4 wallpaper (tĩnh 4K / video / poster / WebP động) |
+| 7 | `_sources/build2/verify-package.ps1` | `node --check`, JSON, `PKG_DIFF=0` |
+
+Chạy một lệnh cho toàn bộ:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\_sources\build2\build-all.ps1
+```
+
+**Cần Real-ESRGAN** (ncnn-vulkan, bản 20220424) cho bước 2 và cho ảnh nền tĩnh 4K ở bước 6: giải nén vào `_sources/build2/tools/realesrgan/` sao cho có `realesrgan-ncnn-vulkan.exe` và thư mục `models/` cạnh nó. Binary + model **không** có trong repo (94 MB) — tải lại từ
+[Real-ESRGAN-ncnn-vulkan 20220424](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/20220424).
+
+Các bước còn lại chỉ cần `ffmpeg`.
+
+> Agent nào đọc repo này: mở `skills/sao-theme-media/SKILL.md` trước — đó là bản hướng dẫn đầy đủ kèm các tham số đã chốt, các bẫy đã gặp và cách so sánh file nhị phân đúng cách.
+
 ## Bản quyền
 
 Mã nguồn của theme (trang boot, appearance, install) do **Yuki Huynh** viết.

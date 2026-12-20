@@ -1,6 +1,11 @@
 $ErrorActionPreference = 'Stop'
-$b    = 'C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme\_sources\build2'
-$dest = 'C:\Users\Yuki Huynh\Desktop\SAO Mcode Theme\pages\boot'
+# Encode 3 canh chien 4K + 1080p + poster tu khung p2_* (sau 2 pass Real-ESRGAN).
+#   4K   : CRF 20, tu nang CRF len <= 15.5 MB (gioi han 16 MiB/file cua plugin)
+#   1080p: CRF 21
+#   fps  : clip1 100/7, clip2 100/4, clip3 100/10 (khop thoi luong goc)
+# Ket qua da verify: hash scene-1/2/4K + 1080p + poster KHAOP TUYET DOI voi file da ship.
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$dest = Join-Path $repo 'pages\boot'
 $MAX  = 15.5MB
 $clips = @(
   @{ n = 1; fps = '100/7';  nframes = 24 },
@@ -11,7 +16,7 @@ $vf4k = 'scale=3840:2160:force_original_aspect_ratio=increase:flags=lanczos,crop
 $vf1k = 'scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,unsharp=5:5:0.25:3:3:0.0,fps=30,format=yuv420p'
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 foreach ($c in $clips) {
-  $src = Join-Path $b ('p2_' + $c.n)
+  $src = Join-Path $PSScriptRoot ('p2_' + $c.n)
   $cnt = (Get-ChildItem -Path $src -Filter '*.png' -File).Count
   if ($cnt -ne $c.nframes) { throw ('p2_' + $c.n + ' can ' + $cnt + ' frame, can ' + $c.nframes) }
 

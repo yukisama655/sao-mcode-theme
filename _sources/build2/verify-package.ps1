@@ -13,9 +13,11 @@ $pj = [System.Text.Encoding]::UTF8.GetString($pb) | ConvertFrom-Json
 Write-Output ('JSON_OK version=' + $pj.version + ' appearanceBOM=' + ($ab[0] -eq 239) + ' pluginBOM=' + ($pb[0] -eq 239))
 Write-Output ('WALLPAPERS=' + (($aj.wallpapers | ForEach-Object { $_.id + ':' + $_.kind }) -join ', '))
 Write-Output ('SETTINGS=' + (($aj.settings | ForEach-Object { $_.key + '=' + $_.default }) -join ', '))
+Write-Output ('PLUGIN_SKILLS=' + ($pj.skills -join ', '))
+foreach ($sk in $pj.skills) { if (-not (Test-Path -LiteralPath (Join-Path $repo $sk))) { Write-Output ('SKILL_MISSING ' + $sk) } }
 
 $src = @()
-foreach ($root in @('.minimax-plugin', 'appearance', 'pages', 'wallpapers')) {
+foreach ($root in @('.minimax-plugin', 'appearance', 'pages', 'wallpapers', 'skills')) {
   $src += Get-ChildItem -LiteralPath (Join-Path $repo $root) -Recurse -File
 }
 foreach ($icon in @('icon.png', 'icon-dark.png')) {

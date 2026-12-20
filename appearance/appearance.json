@@ -163,13 +163,6 @@
         }
       ],
       "default": "full"
-    },
-    {
-      "key": "waitWallpaper",
-      "label": "Chờ nền màn hình",
-      "description": "Giữ màn khởi động thêm chút cho app kịp áp nền, tránh nền hiện muộn sau khi đã vào bàn làm việc. Tắt thì vào bàn làm việc nhanh hơn.",
-      "type": "boolean",
-      "default": true
     }
   ]
 }

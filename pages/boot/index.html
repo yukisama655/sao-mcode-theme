@@ -204,16 +204,14 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     reduced: 900,
     load: 2000,
     waitEnter: 2500,
-    dismiss: 470,
-    settle: 7500
+    dismiss: 470
   };
   var CLIP_MS = [1680, 2320, 1800];
 
   var S = {
     abort: false, finished: false, dismissed: false, skipping: false,
     mode: 'full', flashes: true, quality: 'auto', reduced: false,
-    ready: false, hostStage: 'starting', t0: 0, flashOn: false, connectStop: null,
-    waitWallpaper: true, appearanceAt: 0, readyAt: 0, onAppearance: null, onAppReady: null
+    ready: false, hostStage: 'starting', t0: 0, flashOn: false, connectStop: null
   };
 
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
@@ -342,39 +340,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     dismissNow();
   }
 
-  /* ---------- CHO APP DA "PUBLISH" NGOAI HINH (nen + theme) ----------
-     App chi gui phan "plugin" cua snapshot (chua wallpaper + theme) cho renderer
-     sau khi runtime san sang va service poll duoc (poll 3s). Neu overlay bo som,
-     man lam viec hien ra truoc khi co nen nen xuat hien them ~1-3s sau do.
-     O day giu overlay toi da T.settle (do tu luc app bao ready) cho app publish xong. */
-  function settleWallpaper() {
-    if (!S.waitWallpaper || !api) return Promise.resolve();
-    return new Promise(function (res) {
-      var done = false, timer = 0;
-      function finish(why) {
-        if (done) return;
-        done = true;
-        if (timer) { clearTimeout(timer); timer = 0; }
-        S.onAppearance = null; S.onAppReady = null;
-        if (window.console) console.info('[sao-theme] settle xong (' + why + ')');
-        res();
-      }
-      function armTimer() {
-        if (timer) clearTimeout(timer);
-        var left = T.settle;
-        if (S.readyAt) left = Math.max(700, T.settle - (performance.now() - S.readyAt));
-        timer = setTimeout(function () { finish('het gio'); }, left);
-      }
-      function check() {
-        if (S.ready && S.appearanceAt && S.appearanceAt >= S.readyAt) finish('ready+appearance');
-      }
-      S.onAppearance = function () { check(); };
-      S.onAppReady = function () { armTimer(); check(); };
-      armTimer();
-      check();
-    });
-  }
-
   function skipNow() {
     if (S.finished || S.skipping) return;
     S.skipping = true;
@@ -494,13 +459,16 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     if (S.abort) return;
     if (!S.flashOn) { flashOn(); await sleep(85); } else { await sleep(60); }
     if (S.abort) return;
-    /* KHUNG CUI CANH CUOI GIU LAI: man settle cho app publish ngoai hinh (nen) xong. */
+    ui.battle.hidden = true;
+    await sleep(90);
+    if (S.abort) return;
+    flashOff();
   }
 
   async function run() {
     S.t0 = performance.now();
 
-    var mode = 'full', flashes = true, quality = 'auto', motion = 'system', waitWallpaper = true;
+    var mode = 'full', flashes = true, quality = 'auto', motion = 'system';
     if (api && api.getSettings) {
       try {
         var st = await api.getSettings();
@@ -509,7 +477,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
           if (st.flashes !== undefined) flashes = !!st.flashes;
           if (st.quality) quality = st.quality;
           if (st.motion) motion = st.motion;
-          if (st.waitWallpaper !== undefined) waitWallpaper = !!st.waitWallpaper;
         }
       } catch (e) {}
     }
@@ -521,7 +488,7 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     }
     var reduced = (motion === 'reduced') ? true : (motion === 'system' ? sysReduced : false);
 
-    S.mode = mode; S.quality = quality; S.reduced = reduced; S.waitWallpaper = waitWallpaper;
+    S.mode = mode; S.quality = quality; S.reduced = reduced;
     /* chớp sáng tắt khi hệ thống báo giảm chuyển động (quy tắc đã đo) */
     S.flashes = flashes && !sysReduced;
     if (window.console) console.info('[sao-theme] mode=' + mode + ' motion=' + motion + ' sysReduced=' + sysReduced + ' reduced=' + reduced + ' flashes=' + S.flashes + ' quality=' + quality);
@@ -531,18 +498,10 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     if (api && api.onProgress) {
       try { api.onProgress(function (p) { if (p && !S.abort && p.stage) S.hostStage = p.stage; }); } catch (e) {}
     }
-    if (api && api.onAppearanceChanged) {
-      try {
-        api.onAppearanceChanged(function () {
-          S.appearanceAt = performance.now();
-          if (S.onAppearance) S.onAppearance();
-        });
-      } catch (e) {}
-    }
     if (api && api.onReady) {
-      try { api.onReady(function () { S.ready = true; S.readyAt = performance.now(); if (S.onAppReady) S.onAppReady(); }); } catch (e) {}
+      try { api.onReady(function () { S.ready = true; }); } catch (e) {}
     } else {
-      setTimeout(function () { S.ready = true; S.readyAt = performance.now(); }, 800);
+      setTimeout(function () { S.ready = true; }, 800);
     }
 
     if (mode === 'off') {
@@ -572,8 +531,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
       ui.typed.textContent = 'KIRITO';
       await sleep(T.reduced);
       if (S.abort) return;
-      await settleWallpaper();
-      if (S.abort) return;
       closeOut();
       return;
     }
@@ -593,8 +550,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     /* KHONG cho app 'ready' truoc khi vao canh chien: app tu nho dismiss truoc
        ready va bo overlay ngay khi ready, nen man boot khong bi keo dai them 5,8s. */
     if (mode === 'short') {
-      await settleWallpaper();
-      if (S.abort) return;
       closeOut();
       return;
     }
@@ -604,15 +559,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     if (S.abort) return;
     ui.stage.hidden = true;
     await fight(clips);
-    if (S.abort) return;
-    flashOff();
-    ui.battle.style.opacity = '0.78';
-    await sleep(260);
-    if (S.abort) return;
-    await settleWallpaper();
-    if (S.abort) return;
-    ui.battle.hidden = true;
-    await sleep(90);
     if (S.abort) return;
     closeOut();
   }

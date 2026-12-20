@@ -6,7 +6,7 @@ Ba giai đoạn:
 
 1. **Đăng nhập game** — màn client kiểu SAO: tag `AINCRAD · SEASON ONE`, wordmark `SWORD ART ONLINE`, ô `PLAYER NAME` tự gõ tay `KIRITO`, nút `LOG IN`, footer `OPTION · LOG OUT`. Art bên phải là clip **riêng** (cảnh kiếm chéo hoàng hôn) — cố tình *không* dùng lại ảnh nền để không bị trùng hình. Màn này **chờ bạn nhấn Enter** (hoặc click `LOG IN`); nếu không phím nào tới — lúc app còn đang khởi động thì phím hay bị nuốt — thì **tự đi tiếp sau 2,5 giây**.
 2. **LINK START + loading** — chữ lớn hiện từng chữ kèm **thanh loading 2 giây** (trạng thái `SYNCING → ESTABLISHING LINK → READY`), rồi ba cảnh chiến 4K nối tiếp, mỗi cảnh phát đúng một lần, cắt chuyển bằng chớp sáng (~5,8s).
-3. **Bàn giao** — cảnh cuối tắt bằng chớp sáng trắng, **giữ khung cảnh 3 (78% độ mờ)** trong lúc chờ app kịp áp nền, rồi **mở thẳng bàn làm việc** — không có màn tối đen ở giữa. Không còn thẻ `SESSION READY`, không còn lưỡi kiếm quét.
+3. **Bàn giao** — cảnh cuối tắt bằng chớp sáng trắng rồi **mở thẳng bàn làm việc**, không có màn tối đen ở giữa. Không còn thẻ `SESSION READY`, không còn lưỡi kiếm quét.
 4. **Làm việc** — nền mặc định là **ảnh tĩnh 4K** 3840×2160 (Kirito × Asuna giữa đồng hoa lúc hoàng hôn). Có thể đổi sang **WebP động** 1920×1080@12fps (chạy được cả khi Windows đang tắt hiệu ứng chuyển động) hoặc **video gốc** 1920×1080@60fps nếu máy bật animation.
 
 ## Yêu cầu
@@ -67,7 +67,6 @@ Trong **Plugin settings** của **SAO Theme**:
   - *Hiệu ứng chớp sáng*: bật/tắt (tự tắt nếu hệ thống đang bật giảm chuyển động)
   - *Chất lượng video*: Tự động theo màn hình / Ưu tiên mượt (luôn 1080p)
   - *Hiệu ứng chuyển động*: Theo hệ thống / Luôn đầy đủ / Rút gọn — xem mục bên dưới
-  - *Chờ nền màn hình*: bật (mặc định) / tắt — xem mục "Vì sao nền hiện muộn" bên dưới
 
 Sau đó **khởi động lại MiniMax Code** để xem màn khởi động.
 
@@ -75,8 +74,8 @@ Sau đó **khởi động lại MiniMax Code** để xem màn khởi động.
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `.minimax-plugin/plugin.json` | metadata plugin (`sao-theme`, v2.4.2) |
-| `appearance/appearance.json` | theme `sao-deep-dive`, 3 wallpaper, page `boot`, 5 settings |
+| `.minimax-plugin/plugin.json` | metadata plugin (`sao-theme`, v2.4.3) |
+| `appearance/appearance.json` | theme `sao-deep-dive`, 3 wallpaper, page `boot`, 4 settings |
 | `pages/boot/index.html` | màn khởi động: HTML + CSS + JS inline, nói với app qua `window.mcodeAppearance` |
 | `pages/boot/login.mp4`, `login.jpg` | art màn đăng nhập (cảnh kiếm chéo hoàng hôn, crop bỏ Alice) |
 | `pages/boot/scene-{1,2,3}-4k.mp4` | 3 cảnh chiến 3840×2160 (H.264, 30fps, không audio) |
@@ -102,7 +101,8 @@ Sau đó **khởi động lại MiniMax Code** để xem màn khởi động.
 - **Nền mặc định (4K tĩnh):** ảnh Kirito × Asuna giữa đồng hoa lúc hoàng hôn, lấy từ Pinterest `pin/968344357404053923` (bản `originals` 1920×1080), nâng **Real-ESRGAN `realesrgan-x4plus-anime -s 4`** → 7680×4320 → Lanczos về **3840×2160** + `unsharp=5:5:0.25`, xuất JPG `-q:v 2` (1,3 MB).
 - **Nền dạng video (tuỳ chọn):** dùng **video gốc 1920×1080@60fps, 11s** của tác phẩm (Wallpaper Engine, Steam workshop 3463520581), **không AI-upscale** — nét vẽ giữ nguyên so với bản gốc 1200×675. Mặc định **blur 0** / dim 24 / reading surface 60. Poster = frame đầu. Bật bằng `scripts/set-wallpaper.ps1 -ItemId kirito-asuna-hill`.
 - **Vì sao nền bị đứng thành ảnh tĩnh (đã xác nhận từ source app, không phải suy đoán):** renderer chỉ render `<video>` khi `reducedMotion === false`; `reducedMotion` đọc `SPI_GETCLIENTAREAANIMATION` của Windows. Trên máy này Windows đang **tắt animation** → app cố ý chỉ hiện poster. **Cách vòng:** thêm wallpaper dạng `image` là **WebP động** — đã đo bằng Edge headless, animated WebP vẫn chạy kể cả khi `prefers-reduced-motion: reduce`.
-- **Vì sao nền hiện muộn sau khi đã vào bàn làm việc (đo 20/12, đã sửa):** app **không** gửi phần `plugin` của snapshot (chứa nền + theme) cho renderer ngay khi khởi động — `PluginAppearanceService` chỉ publish sau khi runtime sẵn sàng và service poll trúng nhịp 3s. Đo được: app `ready` 12:09:02.144 → overlay bị gỡ 12:09:06.290 → app ghi `v2/appearance-cache/index.json` (lúc publish) lúc **12:09:09**, tức nền tới muộn ~1–3s. **Không phải do file nền**: decode ảnh 4K trong Chromium chỉ ~50ms, `contentDigest` của cả gói 56MB chỉ 75ms. Cách sửa: trang boot **giữ overlay** tới khi app publish (tối đa 7,5s tính từ lúc app báo `ready`), nên khi vào bàn làm việc thì nền đã có sẵn. Trong lúc chờ vẫn thấy khung cảnh 3 nên không có màn đen. Muốn boot nhanh hơn thì tắt tuỳ chọn *Chờ nền màn hình*.
+- **Vì sao nền của plugin hiện muộn sau khi đã vào bàn làm việc (đo 20/12):** app **không** gửi phần `plugin` của snapshot (chứa nền + theme) cho renderer lúc khởi động — `PluginAppearanceService` chỉ publish sau khi runtime sẵn sàng và service poll trúng nhịp 3s. Đo được 2 lần: app `ready` 12:09:02.144 → overlay gỡ 12:09:06.290 → app ghi `v2/appearance-cache/index.json` (lúc publish) lúc **12:09:09**; lần 16:13: ready 16:14:05.292 → overlay gỡ 16:14:09.260 → publish **16:14:13**. **Không phải do file nền**: decode ảnh 4K trong Chromium chỉ ~50ms, `contentDigest` của cả gói 56MB chỉ 75ms. **Cách đúng: dùng nền của chính app** — *MiniMax Code → Settings → Appearance → Add wallpaper* → chọn `SAO-wallpaper-4k.jpg`. Nền đó nằm trong desktop config + IndexedDB nên **có sẵn từ snapshot đầu tiên**, không phụ thuộc vòng poll của plugin; app sẽ tự bỏ lựa chọn nền của plugin (mục *Wallpaper* trong plugin settings vẫn còn để đổi lại). Trong plugin settings chỉnh *Blur 0 · Dim 24 · Reading surface 60* cho khớp với nền của plugin.
+- **Bản backup của plugin không được nằm trong `~/.minimax/plugins/`:** app quét thư mục đó để lập danh sách plugin và hash lại từng file; 11 bản backup (~480MB) làm vòng `requestList()` chậm thêm ~0,8s → nền publish càng muộn. `install.ps1` (v2.4.3) ghi backup ra `~/.minimax/plugin-backups/`.
 - **Phím Enter không phải lúc nào cũng tới (đo 20/12):** trang boot là một `WebContentsView` phủ lên cửa sổ app. Lúc app còn khởi động, renderer chính giành focus và phím bị nuốt — log app cho thấy Enter chỉ tới ở ~9s sau khi màn hình hiện. Trang boot tự giành lại focus mỗi 300ms và có đường **tự đi tiếp sau 2,5s**, nên boot không bao giờ bị treo. Đồng thời trang **không chờ app `ready`** trước khi vào cảnh chiến (app ghi nhớ `dismiss()` gọi sớm và bỏ overlay ngay khi ready) → overlay ngắn lại từ ~16,7s còn ~10,8s.
 - **Chuyển cảnh:** chớp sáng trắng phủ toàn màn hình bật ~95ms trước khi cảnh hết, cắt sang cảnh kế dưới nền chớp, tắt chớp khi cảnh mới đã có frame (`readyState >= 3`). Không crossfade hai video 4K cùng lúc. Hai thẻ `<video>` luân phiên, preload cảnh kế, giải phóng decoder sau khi cắt.
 - **Nhánh lỗi:** cảnh nào không có frame/không phát được thì bị bỏ qua và chạy tiếp cảnh sau; cả ba hỏng thì vào thẳng giao diện.

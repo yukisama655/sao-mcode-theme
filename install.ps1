@@ -10,7 +10,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $src ".minimax-plugin"))) { throw "T
 
 Write-Host "=== 1. Sao luu ban cu ==="
 if (Test-Path -LiteralPath $dst) {
-    $backup = "$dst.backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+    # Backup ra NGOAI thu muc plugins: app quet thu muc plugins de list plugin,
+    # ban backup nam trong do se bi hash lai moi lan khoi dong -> cham publish ngoai hinh.
+    $backupRoot = Join-Path $env:USERPROFILE ".minimax\plugin-backups"
+    New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
+    $backup = Join-Path $backupRoot "sao-theme-$(Get-Date -Format yyyyMMdd-HHmmss)"
     Copy-Item -LiteralPath $dst -Destination $backup -Recurse -Force
     Write-Host "  Da sao luu: $backup"
 } else {

@@ -51,28 +51,34 @@ Không có test tự động. Thứ tự:
   `-ItemId kirito-asuna-motion` (WebP động). Script sửa `pluginAppearance.selections.wallpaper` trong config app,
   tự backup và check id hợp lệ; `-List` in ra các id. **Nhớ:** nền `video` chỉ chạy khi app báo `reducedMotion=false`
   (Windows bật animation) — máy này đang tắt nên chỉ thấy poster.
-- **Thời gian intro trong `pages/boot/index.html` (v2.4.2):** màn đăng nhập gõ tay `KIRITO` (~0,41s) →
+- **Thời gian intro trong `pages/boot/index.html` (v2.4.3):** màn đăng nhập gõ tay `KIRITO` (~0,41s) →
   **chờ Enter / click `LOG IN`, tự đi tiếp sau 2500ms** (`T.waitEnter`) → **LINK START + thanh loading 2000ms** →
-  cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → chớp sáng tắt, **giữ khung cảnh 3 (78% độ mờ)** →
-  **settle chờ app publish ngoạn hình** (`T.settle` = 7500ms, đo từ lúc app báo `ready`) → `dismiss()`.
-  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 2500`, `settle: 7500`) + mảng `CLIP_MS` đầu script;
+  cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → chớp sáng tắt, `battle.hidden = true` → `dismiss()`.
+  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 2500`) + mảng `CLIP_MS` đầu script;
   **AGENTS.md và code phải khớp nhau** khi sửa.
 - **Bàn giao sang app (đổi 20/12 lần 2):** **đã bỏ hẳn veil đen** theo yêu cầu người dùng. Cảnh 3 kết thúc bằng chớp sáng trắng,
   chớp tắt (240ms) → **settle** → `battle.hidden = true` → `dismiss()` → bàn làm việc hiện thẳng. Không còn `.veil` trong DOM/CSS.
   (Bản trước có veil đen 520→260→380→`dismiss()`→520 — đã bỏ, **đừng thêm lại**.)
-- **NỀN HIỆN MUỘN SAU KHI ĐÃ VÀO BÀN LÀM VIỆC — nguyên nhân & cách vá (đo 20/12, v2.4.2):**
+- **NỀN + THEME CỦA PLUGIN TỚI MUỘN SAU KHI ĐÃ VÀO BÀN LÀM VIỆC — nguyên nhân & cách xử lý (đo 20/12, v2.4.3):**
   App **không** gửi phần `plugin` của snapshot (chứa **nền + theme**) cho renderer lúc khởi động.
   `PluginAppearanceService` chỉ publish sau khi runtime sẵn sàng và service poll trúng nhịp 3s:
   `start()` → `tick()` → `requestList()` → `buildIndex()` → `publish()` → `broadcastAppearance()`
   → `emitDesktopAppearanceCommitted()` → preload nhận `DESKTOP_APPEARANCE_CHANGED`.
-  Đo được trên máy này: app `ready` 12:09:02.144 → overlay bị gỡ 12:09:06.290 → app ghi
-  `%USERPROFILE%\.minimax\v2\appearance-cache\index.json` (lúc publish) lúc **12:09:09** ⇒ nền hiện
-  **sau** bàn làm việc ~1–3s. **Không phải do file nền:** decode ảnh 4K trong Chromium chỉ **~50ms**,
-  `contentDigest` của cả gói 56MB chỉ **75ms** (đo bằng Node, khớp đúng digest của app).
-  Cách vá: trang boot **giữ overlay** tới khi app publish (`settleWallpaper()`), tối đa `T.settle` tính từ
-  `ready`, có thoát sớm nếu nhận sự kiện `appearance` **sau** `ready`. Trong lúc chờ vẫn thấy khung cảnh 3
-  (78% độ mờ) nên không có màn đen. Setting `waitWallpaper` (mặc định **bật**) để tắt nếu thấy boot lâu.
-  Sự kiện `appearance` **không** phải tín hiệu chắc chắn (payload không chứa nền, và app chỉ gửi khi payload đổi).
+  Đo được 2 lần: app `ready` 12:09:02.144 → overlay gỡ 12:09:06.290 → app ghi
+  `%USERPROFILE%\.minimax\v2\appearance-cache\index.json` (lúc publish) lúc **12:09:09** (ready+6,9s);
+  lần 16:13: ready 16:14:05.292 → overlay gỡ 16:14:09.260 → publish **16:14:13** (ready+7,7s).
+  ⇒ nền của plugin luôn tới **sau** bàn làm việc vài giây. **Không phải do file nền:** decode ảnh 4K
+  trong Chromium chỉ **~50ms**, `contentDigest` của gói 56MB chỉ **75ms** (khớp đúng digest của app).
+  **ĐÃ THỬ VÀ ĐÃ BỎ (v2.4.2):** giữ overlay thêm (settle 7,5s tính từ `ready`) — không ăn: publish vẫn
+  tới sau mốc đó, và sự kiện `appearance` **không** phải tín hiệu (payload không chứa nền, app chỉ gửi
+  khi payload đổi) nên thoát sớm bị đánh lừa; chỉ làm boot dài thêm. **CÁCH ĐÚNG: dùng nền CỦA CHÍNH APP**
+  (`Settings → Appearance → Add wallpaper`) — nền đó nằm trong desktop config + IndexedDB nên có sẵn từ
+  snapshot đầu tiên, không phụ thuộc vòng poll của plugin. Khi app có nền riêng thì nó **xoá**
+  `pluginAppearance.selections.wallpaper` → plugin không còn publish nền nữa.
+- **KHÔNG để bản backup của plugin nằm trong `~/.minimax/plugins/` (đo 20/12):** app quét thư mục này để
+  lập danh sách plugin và **hash lại từng file** (`contentDigest`). 11 bản backup (~480MB) làm vòng
+  `requestList()` chậm thêm ~0,8s → publish ngoạn hình tới muộn hơn. `install.ps1` (v2.4.3) ghi backup
+  ra `~/.minimax/plugin-backups/` thay vì nằm trong thư mục plugins.
 - **Màn đăng nhập kiểu game client (20/12):** panel bên trái (tag `AINCRAD · SEASON ONE`, wordmark `SWORD ART ONLINE`,
   ô `PLAYER NAME` gõ tay `KIRITO`, nút `LOG IN`, footer `OPTION · LOG OUT`), art bên phải. Art là **file riêng**
   `login.mp4` (cảnh kiếm chéo hoàng hôn) — **không dùng lại ảnh wallpaper**, nếu không người dùng thấy trùng hình.

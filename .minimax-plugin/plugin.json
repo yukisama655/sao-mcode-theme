@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "sao-theme",
   "displayName": "SAO Theme",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Theme tối kiểu SAO cho MiniMax Code: màn khởi động đăng nhập game (Kirito × Asuna) → nhấn Enter → LINK START kèm thanh loading → ba cảnh chiến 4K nối tiếp bằng chớp sáng → vào thẳng bàn làm việc, kèm nền ảnh tĩnh 4K (có tuỳ chọn nền động WebP hoặc video).",
   "author": "Yuki Huynh",
   "icon": "icon.png",

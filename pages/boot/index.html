@@ -203,7 +203,7 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
   var T = {
     reduced: 900,
     load: 2000,
-    waitEnter: 12000,
+    waitEnter: 2500,
     dismiss: 470
   };
   var CLIP_MS = [1680, 2320, 1800];
@@ -246,6 +246,23 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     });
   }
 
+  /* ---------- GIU FOCUS: app hay de renderer chinh chiem focus khi khoi dong,
+     nen phim Enter co the bay bay. Giu lai focus lien tuc cho den khi bat dau. ---------- */
+  var focusTimer = 0;
+  function grabFocus() {
+    try { if (window.focus) window.focus(); } catch (e) {}
+  }
+  function startFocusGuard() {
+    stopFocusGuard();
+    grabFocus();
+    focusTimer = setInterval(grabFocus, 300);
+  }
+  function stopFocusGuard() {
+    if (focusTimer) { clearInterval(focusTimer); focusTimer = 0; }
+  }
+  window.addEventListener('focus', grabFocus);
+  window.addEventListener('pointerdown', grabFocus);
+
   /* ---------- CHO NGUOI CHOI BAM ENTER ---------- */
   function waitForStart() {
     return new Promise(function (res) {
@@ -260,7 +277,7 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
         res();
       }
       function onKey(e) {
-        if (e.key === 'Enter' || e.key === 'NumpadEnter') { e.preventDefault(); finish('enter'); }
+        if (e.key === 'Enter' || e.key === 'NumpadEnter' || e.key === ' ') { e.preventDefault(); finish('enter'); }
       }
       function onClick(e) { e.preventDefault(); finish('click'); }
       var fallback = setTimeout(function () { finish('timeout'); }, T.waitEnter);
@@ -448,15 +465,6 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     flashOff();
   }
 
-  async function waitReady() {
-    if (S.ready) return;
-    while (!S.ready && !S.abort) {
-      if (performance.now() - S.t0 > 25000) break;
-      await sleep(60);
-    }
-    if (!S.ready && window.console) console.info('[sao-theme] cho giao dien qua lau, tiep tuc');
-  }
-
   async function run() {
     S.t0 = performance.now();
 
@@ -528,18 +536,19 @@ body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !impo
     }
 
     typeName().then(function () { ui.btn.classList.add('on'); });
+    startFocusGuard();
 
     /* CHO NGUOI CHOI BAM ENTER (hoac click LOG IN) */
     await waitForStart();
     if (S.abort) return;
+    stopFocusGuard();
 
     showBeat('bLoad');
     await runLoad();
     if (S.abort) return;
 
-    await waitReady();
-    if (S.abort) return;
-
+    /* KHONG cho app 'ready' truoc khi vao canh chien: app tu nho dismiss truoc
+       ready va bo overlay ngay khi ready, nen man boot khong bi keo dai them 5,8s. */
     if (mode === 'short') {
       closeOut();
       return;

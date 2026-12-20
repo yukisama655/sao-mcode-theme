@@ -39,14 +39,14 @@ async function main() {
     const target = Number(msStr);
     while (Date.now() - t0 < target) { await sleep(100); }
     if (String(out).startsWith('enter@')) {
-      const ev = await send('Runtime.evaluate', { expression: "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))" }, sessionId);
+      const ev = await send('Runtime.evaluate', { expression: "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))", returnByValue: true }, sessionId);
       console.log('ENTER at ' + msStr + 'ms');
       continue;
     }
     const r = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
     if (r.result && r.result.data) { fs.writeFileSync(out, Buffer.from(r.result.data, 'base64')); console.log('shot ' + out + ' @' + msStr + 'ms'); }
     else console.log('shot FAILED ' + out);
-    const ev = await send('Runtime.evaluate', { expression: 'JSON.stringify({ dismissedAt: window.__dismissedAt || null, dismissedRel: window.__dismissedAt ? (window.__dismissedAt - ' + t0 + ') : null, stageHidden: !!document.getElementById("stage").hidden, veilClass: document.getElementById("veil").className })' }, sessionId);
+    const ev = await send('Runtime.evaluate', { expression: 'JSON.stringify({ dismissedRel: window.__dismissedAt ? (window.__dismissedAt - ' + t0 + ') : null, stageHidden: !!document.getElementById("stage").hidden })', returnByValue: true }, sessionId);
     if (ev.result && ev.result.result) console.log('  state ' + ev.result.result.value);
   }
   await send('Target.closeTarget', { targetId });

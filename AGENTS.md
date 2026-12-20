@@ -51,9 +51,10 @@ Không có test tự động. Thứ tự:
   `-ItemId kirito-asuna-motion` (WebP động). Script sửa `pluginAppearance.selections.wallpaper` trong config app,
   tự backup và check id hợp lệ; `-List` in ra các id. **Nhớ:** nền `video` chỉ chạy khi app báo `reducedMotion=false`
   (Windows bật animation) — máy này đang tắt nên chỉ thấy poster.
-- **Thời gian intro trong `pages/boot/index.html` (v2.4.0):** màn đăng nhập **chờ người dùng nhấn Enter** (gõ tay `KIRITO` mất ~0,41s)
-  → **LINK START + thanh loading 2000ms** → cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → `dismiss()`.
-  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 12000`) + mảng `CLIP_MS` đầu script;
+- **Thời gian intro trong `pages/boot/index.html` (v2.4.1):** màn đăng nhập gõ tay `KIRITO` (~0,41s) →
+  **chờ Enter / click `LOG IN`, tự đi tiếp sau 2500ms** (`T.waitEnter`) → **LINK START + thanh loading 2000ms** →
+  cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → `dismiss()`.
+  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 2500`) + mảng `CLIP_MS` đầu script;
   **AGENTS.md và code phải khớp nhau** khi sửa.
 - **Bàn giao sang app (đổi 20/12 lần 2):** **đã bỏ hẳn veil đen** theo yêu cầu người dùng. Cảnh 3 kết thúc bằng chớp sáng trắng,
   `battle.hidden = true`, chớp tắt (240ms) → `dismiss()` → bàn làm việc hiện thẳng. Không còn `.veil` trong DOM/CSS.
@@ -75,10 +76,15 @@ Không có test tự động. Thứ tự:
 - **`body.reduced` tắt mọi animation/transition.** Khi `appearance.reducedMotion` (hoặc `prefers-reduced-motion` lúc mở standalone) bật: không chớp, không 3 cảnh, chỉ màn đăng nhập tĩnh 0,9s rồi fade + `dismiss()`. **Máy test có `SPI_GETCLIENTAREAANIMATION=0` (Windows tắt animation) → app luôn báo `reducedMotion=true`.** Vì vậy có setting `motion` (`system` / `full` / `reduced`): `full` ép hiện đủ 3 cảnh chiến dù hệ thống tắt animation. Đừng xoá setting này nếu chưa hỏi người dùng.
 - **`mode`:** `off` → `dismiss()` ngay; `short` → đăng nhập → Enter → LINK START rồi vào thẳng (không cảnh chiến);
   `full` → đăng nhập → Enter → LINK START → cảnh 1 → 2 → 3 → chớp → ẩn battle → `dismiss()`.
-- **Màn đăng nhập chờ Enter:** `waitForStart()` nghe `keydown` Enter **và** click nút `LOG IN` (nút là `<button>` thật).
-  Có fallback **12s** (`T.waitEnter`) tự đi tiếp — vì boot webview có thể không nhận phím (host tự xử lý Esc).
-  **Đừng bỏ fallback**, nếu không app có thể kẹt ở màn đăng nhập.
-- **Chờ app `ready` tối đa 25s** sau LINK START trước khi sang cảnh chiến. `onProgress` **chỉ ghi stage vào biến nội bộ**, không hiện chữ — bỏ HUD giả theo yêu cầu 19/12.
+- **Màn đăng nhập chờ Enter (đo được 20/12):** `waitForStart()` nghe `keydown` Enter/NumpadEnter/Space **và** click nút
+  `LOG IN` (nút là `<button>` thật). **Enter KHÔNG phải lúc nào cũng tới:** lúc app còn khởi động, renderer chính
+  giành focus và phím bị nuốt — log app cho thấy Enter chỉ tới ở ~9s sau khi màn hình hiện.
+  Vì vậy: (1) có **focus guard** (`window.focus()` mỗi 300ms cho tới khi bắt đầu), (2) có fallback **2500ms**
+  (`T.waitEnter`) tự đi tiếp. **Đừng bỏ fallback**, nếu không app kẹt ở màn đăng nhập.
+- **KHÔNG chờ app `ready` trước khi vào cảnh chiến (đo 20/12):** `BootSequence.dismiss()` ghi nhớ dismiss gọi trước
+  `ready` và bỏ overlay ngay khi app ready. Chờ ready trước cảnh chiến làm overlay kéo dài thêm ~5,8s
+  (đo được trong app: overlay 16,7s → còn 10,8s sau khi bỏ chờ ready).
+- **`onProgress` chỉ ghi stage vào biến nội bộ**, không hiện chữ — bỏ HUD giả theo yêu cầu 19/12.
 - **`Esc` và nút SKIP:** gọi `skipNow()` → `closeOut()` (tối → `dismiss()` → mở veil). Host cũng tự xử lý Esc.
 - **Theme chỉ có mode dark** → app khoá dark mode khi áp dụng (ghi rõ trong README).
 - Trang boot chạy trong sandbox: không mạng, không CDN; mọi tài nguyên dùng đường dẫn tương đối trong `pages/boot/`.
@@ -111,7 +117,7 @@ Không có test tự động. Thứ tự:
 - **Wallpaper WebP động:** `ffmpeg -i wallpapers/kirito-asuna-scene.mp4 -vf 'fps=12,scale=1920:-2:flags=lanczos'
   -c:v libwebp_anim -quality 46 -loop 0 -an wallpapers/kirito-asuna-motion.webp` → 131 frame, 7,25 MB.
 - Trang boot standalone: khi không có `mcodeAppearance` sẽ dùng mặc định `mode=full`, `quality=auto`, `ready` sau 800ms, không gọi được `dismiss` — chỉ để xem thử, không phải trạng thái chạy thật.
-- Lần đo **20/12 (v2.4.0)** trên Edge headless (1920×1080, mock `mcodeAppearance` {mode:full, flashes:true, quality:auto,
-  motion:full}, Enter giả lập lúc 1,5s): màn đăng nhập giữ nguyên chờ Enter → console `bat dau (enter)` → LINK START +
-  thanh loading 2s → cảnh 1/2/3 phát đủ → `dismiss()` khoảng **9,6s** tính từ lúc Enter. Console không có exception.
-  Ở DPR 2 (pixW 3840) chọn đúng `scene-*-4k.mp4`.
+- Lần đo **20/12 (v2.4.1)** trên Edge headless (1920×1080, mock `mcodeAppearance` {mode:full, flashes:true, quality:auto,
+  motion:full}): **không nhấn gì** → console `bat dau (timeout)` → `dismiss()` lúc **10,78s**;
+  **nhấn Enter lúc 1,5s** → console `bat dau (enter)` → `dismiss()` lúc **9,71s**.
+  Cả 3 cảnh chiến đều phát đủ, console không có exception. Ở DPR 2 (pixW 3840) chọn đúng `scene-*-4k.mp4`.

@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>wall harness</title>
+<body style="margin:0;background:#0a0f18">
+<div id="host"></div>
+<script>
+// Ban sao DOM/CSS cua app (module 61339 + 99523): decode truoc, chi mount khi decode xong.
+const q = new URLSearchParams(location.search);
+const url = q.get('u');
+const sat = Number(q.get('sat') ?? 92);
+const blur = Number(q.get('blur') ?? 0);
+const dim = Number(q.get('dim') ?? 24);
+const t0 = performance.now();
+const img = new Image();
+img.decoding = 'async';
+img.src = url;
+img.decode().then(() => {
+  const tDecode = performance.now() - t0;
+  const wrap = document.createElement('div');
+  wrap.setAttribute('data-testid', 'wallpaper-backdrop');
+  wrap.setAttribute('data-wallpaper-source', 'plugin');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none';
+  const inner = document.createElement('div');
+  inner.setAttribute('data-wallpaper-image', '');
+  inner.style.cssText = 'position:absolute;top:-40px;left:-40px;width:calc(100% + 80px);height:calc(100% + 80px);background-size:cover;background-repeat:no-repeat;background-position:50% 50%;filter:blur(' + blur + 'px) saturate(' + sat + '%)';
+  inner.style.backgroundImage = 'url("' + url + '")';
+  const d = document.createElement('div');
+  d.setAttribute('data-wallpaper-dim', '');
+  d.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,' + (dim / 100) + ')';
+  wrap.append(inner, d);
+  document.getElementById('host').append(wrap);
+  const tMount = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    console.log('RESULT ' + JSON.stringify({
+      file: url.split('/').pop(), tDecode: Math.round(tDecode),
+      tMount: Math.round(tMount - t0), tPaint: Math.round(performance.now() - t0)
+    }));
+  }));
+}, (e) => { console.log('RESULT ' + JSON.stringify({ file: url, error: String(e) })); });
+</script>

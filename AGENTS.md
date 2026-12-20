@@ -51,14 +51,28 @@ Không có test tự động. Thứ tự:
   `-ItemId kirito-asuna-motion` (WebP động). Script sửa `pluginAppearance.selections.wallpaper` trong config app,
   tự backup và check id hợp lệ; `-List` in ra các id. **Nhớ:** nền `video` chỉ chạy khi app báo `reducedMotion=false`
   (Windows bật animation) — máy này đang tắt nên chỉ thấy poster.
-- **Thời gian intro trong `pages/boot/index.html` (v2.4.1):** màn đăng nhập gõ tay `KIRITO` (~0,41s) →
+- **Thời gian intro trong `pages/boot/index.html` (v2.4.2):** màn đăng nhập gõ tay `KIRITO` (~0,41s) →
   **chờ Enter / click `LOG IN`, tự đi tiếp sau 2500ms** (`T.waitEnter`) → **LINK START + thanh loading 2000ms** →
-  cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → `dismiss()`.
-  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 2500`) + mảng `CLIP_MS` đầu script;
+  cảnh 1/2/3 = 1,68 / 2,32 / **1,8**s (tổng 5,8s) → chớp sáng tắt, **giữ khung cảnh 3 (78% độ mờ)** →
+  **settle chờ app publish ngoạn hình** (`T.settle` = 7500ms, đo từ lúc app báo `ready`) → `dismiss()`.
+  Hằng số nằm trong object `T` (`load: 2000`, `waitEnter: 2500`, `settle: 7500`) + mảng `CLIP_MS` đầu script;
   **AGENTS.md và code phải khớp nhau** khi sửa.
 - **Bàn giao sang app (đổi 20/12 lần 2):** **đã bỏ hẳn veil đen** theo yêu cầu người dùng. Cảnh 3 kết thúc bằng chớp sáng trắng,
-  `battle.hidden = true`, chớp tắt (240ms) → `dismiss()` → bàn làm việc hiện thẳng. Không còn `.veil` trong DOM/CSS.
+  chớp tắt (240ms) → **settle** → `battle.hidden = true` → `dismiss()` → bàn làm việc hiện thẳng. Không còn `.veil` trong DOM/CSS.
   (Bản trước có veil đen 520→260→380→`dismiss()`→520 — đã bỏ, **đừng thêm lại**.)
+- **NỀN HIỆN MUỘN SAU KHI ĐÃ VÀO BÀN LÀM VIỆC — nguyên nhân & cách vá (đo 20/12, v2.4.2):**
+  App **không** gửi phần `plugin` của snapshot (chứa **nền + theme**) cho renderer lúc khởi động.
+  `PluginAppearanceService` chỉ publish sau khi runtime sẵn sàng và service poll trúng nhịp 3s:
+  `start()` → `tick()` → `requestList()` → `buildIndex()` → `publish()` → `broadcastAppearance()`
+  → `emitDesktopAppearanceCommitted()` → preload nhận `DESKTOP_APPEARANCE_CHANGED`.
+  Đo được trên máy này: app `ready` 12:09:02.144 → overlay bị gỡ 12:09:06.290 → app ghi
+  `%USERPROFILE%\.minimax\v2\appearance-cache\index.json` (lúc publish) lúc **12:09:09** ⇒ nền hiện
+  **sau** bàn làm việc ~1–3s. **Không phải do file nền:** decode ảnh 4K trong Chromium chỉ **~50ms**,
+  `contentDigest` của cả gói 56MB chỉ **75ms** (đo bằng Node, khớp đúng digest của app).
+  Cách vá: trang boot **giữ overlay** tới khi app publish (`settleWallpaper()`), tối đa `T.settle` tính từ
+  `ready`, có thoát sớm nếu nhận sự kiện `appearance` **sau** `ready`. Trong lúc chờ vẫn thấy khung cảnh 3
+  (78% độ mờ) nên không có màn đen. Setting `waitWallpaper` (mặc định **bật**) để tắt nếu thấy boot lâu.
+  Sự kiện `appearance` **không** phải tín hiệu chắc chắn (payload không chứa nền, và app chỉ gửi khi payload đổi).
 - **Màn đăng nhập kiểu game client (20/12):** panel bên trái (tag `AINCRAD · SEASON ONE`, wordmark `SWORD ART ONLINE`,
   ô `PLAYER NAME` gõ tay `KIRITO`, nút `LOG IN`, footer `OPTION · LOG OUT`), art bên phải. Art là **file riêng**
   `login.mp4` (cảnh kiếm chéo hoàng hôn) — **không dùng lại ảnh wallpaper**, nếu không người dùng thấy trùng hình.
